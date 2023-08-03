@@ -1,0 +1,82 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+	<TargetFramework>net48</TargetFramework>
+	<LangVersion>10</LangVersion>
+	<DebugSymbols>true</DebugSymbols>
+	<DebugType>full</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="Commands\CreateStubsCommand.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Remove="Commands\Resources\console_16.png" />
+    <None Remove="Commands\Resources\console_32.png" />
+    <None Remove="Commands\Resources\pycharm_16.png" />
+    <None Remove="Commands\Resources\pycharm_32.png" />
+    <None Remove="Commands\Resources\stubs_16.png" />
+    <None Remove="Commands\Resources\stubs_32.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Commands\Resources\console_16.png" />
+    <EmbeddedResource Include="Commands\Resources\console_32.png" />
+    <EmbeddedResource Include="Commands\Resources\pycharm_16.png" />
+    <EmbeddedResource Include="Commands\Resources\pycharm_32.png" />
+    <EmbeddedResource Include="Commands\Resources\stubs_16.png" />
+    <EmbeddedResource Include="Commands\Resources\stubs_32.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Commands\CreateStubsCommand.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Engine\Engine.csproj" />
+    <ProjectReference Include="..\PortUtils\PortUtils.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="AdWindows">
+      <HintPath>..\..\..\..\..\..\Program Files\Autodesk\Revit 2022\AdWindows.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="IronPython">
+      <HintPath>..\..\..\..\..\..\Program Files\IronPython 2.7\IronPython.dll</HintPath>
+    </Reference>
+    <Reference Include="IronPython.Modules">
+      <HintPath>..\..\..\..\..\..\Program Files\IronPython 2.7\IronPython.Modules.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.CSharp">
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Microsoft.Scripting">
+      <HintPath>..\..\..\..\..\..\Program Files\IronPython 2.7\Microsoft.Scripting.dll</HintPath>
+    </Reference>
+    <Reference Include="PresentationCore" />
+    <Reference Include="RevitAPI">
+      <HintPath>..\..\..\..\..\..\Program Files\Autodesk\Revit 2022\RevitAPI.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="RevitAPIUI">
+      <HintPath>..\..\..\..\..\..\Program Files\Autodesk\Revit 2022\RevitAPIUI.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Windows.Controls.Ribbon" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="WindowsBase" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="PyCharmConnector.addin">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+   <Target Name="PostBuild" AfterTargets="PostBuildEvent">
+    <Exec Command="copy &quot;$(TargetDir)*dll&quot; &quot;..\..\..\..\OneDrive\repos\RevitAPI\.cert\bin\&quot;" />
+   </Target>
+
+</Project>
