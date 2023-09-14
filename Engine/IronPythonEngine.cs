@@ -65,16 +65,24 @@ public static class IronPythonEngine
         Scope.SetVariable("contr_app", contrUIApp.ControlledApplication);
         Scope.SetVariable("uiapp", uiapp);
         Scope.SetVariable("app", uiapp.Application);
-        Scope.SetVariable("addin", uiapp.ActiveAddInId);
     }
 
     public static void PostCommand(RevitCommandId cmdId)
     {
-        UIApplication.PostCommand(cmdId);
+        try
+        {
+            UIApplication.PostCommand(cmdId);
+        }
+        catch
+        {
+            
+        }
     }
 
     public static void Suspend()
     {
+        Scope.SetVariable("addin", UIApplication.ActiveAddInId);
+
         var uidoc = UIApplication.ActiveUIDocument;
 
         if (uidoc != null)

@@ -17,87 +17,6 @@ using System.Security.Policy;
 
 namespace PyCharmConnector;
 
-public class Proxy : MarshalByRefObject
-{
-    public Assembly GetAssembly(string assemblyPath)
-    {
-        try
-        {
-            return Assembly.LoadFile(assemblyPath);
-        }
-        catch (Exception)
-        {
-            return null;
-            // throw new InvalidOperationException(ex);
-        }
-    }
-}
-
-public class EngineProxy
-{
-    MethodInfo CreateEngineInfo;
-    MethodInfo PostCommandInfo;
-    MethodInfo SuspendInfo;
-    MethodInfo ConnectInfo;
-    MethodInfo DisconnectInfo;
-
-    object Instance;
-
-    public EngineProxy(AppDomain domain)
-    {
-        var type = typeof(Proxy);
-        var proxy = (Proxy)domain.CreateInstanceAndUnwrap(
-            type.Assembly.FullName,
-            type.FullName);
-
-        string user = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        string path = @$"{user}\OneDrive\repos\RevitAPI\.cert\bin\Collections.dll";
-
-        // proxy.GetAssembly($@"C:\Program Files\Autodesk\Revit 2022\RevitAPI.dll");
-        // proxy.GetAssembly($@"C:\Program Files\Autodesk\Revit 2022\RevitAPIUI.dll");
-        // proxy.GetAssembly($@"C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.8\Microsoft.CSharp.dll");
-        // proxy.GetAssembly($@"{path}\Collections.dll");
-
-        var assembly = proxy.GetAssembly(path);
-
-        var debug = assembly;
-
-        // var myType = assembly.GetType("Engine.IronPythonEngine");
-        // Instance = Activator.CreateInstance(myType);
-        // CreateEngineInfo = myType.GetMethod("CreateEngine");
-        // PostCommandInfo = myType.GetMethod("PostCommand");
-        // SuspendInfo = myType.GetMethod("Suspend");
-        // ConnectInfo = myType.GetMethod("Connect");
-        // DisconnectInfo = myType.GetMethod("Disconnect");
-    }
-
-    private static Assembly AssemblyResolve(object sender, ResolveEventArgs args)
-    {
-        return AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.FullName == args.Name);
-    }
-
-    public void CreateEngine(UIControlledApplication contrUIApp, UIApplication uiapp)
-    {
-        CreateEngineInfo.Invoke(Instance, new object[] { contrUIApp, uiapp });
-    }
-    public void PostCommand(RevitCommandId cmdId)
-    {
-        PostCommandInfo.Invoke(Instance, new object[] { cmdId });
-    }
-    public void Suspend()
-    {
-        SuspendInfo.Invoke(Instance, null);
-    }
-    public void Connect()
-    {
-        ConnectInfo.Invoke(Instance, null);
-    }
-    public void Disconnect()
-    {
-        DisconnectInfo.Invoke(Instance, null);
-    }
-}
-
 public class PyCharmConnector : IExternalApplication
 {
     static PortMonitor Monitor = new PortMonitor(9001);
@@ -151,7 +70,7 @@ public class PyCharmConnector : IExternalApplication
         if (!Suspended)
         {
             Suspended = true;
-            // Engine.PostCommand(SuspendCommand.CommandId);
+            IronPythonEngine.Suspend();
             IronPythonEngine.PostCommand(SuspendCommand.CommandId);
         }
     }
@@ -167,13 +86,12 @@ public class PyCharmConnector : IExternalApplication
     public static void OnPortConnected(object sender, EventArgs _)
     {
         IronPythonEngine.CreateEngine(UIControlledApplication, UIApplication);
-        IronPythonEngine.CreateEngine(UIControlledApplication, UIApplication);
         IronPythonEngine.PostCommand(ConnectCommand.CommandId);
     }
 
     public static void OnPortDisconnected(object sender, EventArgs _)
     {
-        AppDomain.Unload(Domain);
+        // AppDomain.Unload(Domain);
     }
 
     public static void OnApplicationInitialized(object sender, ApplicationInitializedEventArgs e)

@@ -23,32 +23,7 @@ public class PortMonitor
     {
         if (BackgroundThread == null || !BackgroundThread.IsAlive)
         {
-            BackgroundThread = new Thread(() =>
-            {
-                while (BackgroundThread.IsAlive)
-                {
-                    var infArray = IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners();
-                    if (infArray.Any(x => x.Port == PortNumber))
-                    {
-                        if (!IsConnected)
-                        {
-                            PortConnected.Invoke(this, new EventArgs());
-                        }
-                        IsConnected = true;
-                    }
-                    else
-                    {
-                        if (IsConnected)
-                        {
-                            PortDisconnected.Invoke(this, new EventArgs());
-                        }
-                        IsConnected = false;
-                    }
-                }
-            });
-
-            BackgroundThread.Start();
-
+            StartThread();      
             return true;
         }
         return false;
@@ -57,5 +32,34 @@ public class PortMonitor
     public void StopMonitoring()
     {
         BackgroundThread.Abort();
+    }
+
+    public void StartThread()
+    {
+        BackgroundThread = new Thread(() =>
+        {
+            while (BackgroundThread.IsAlive)
+            {
+                var infArray = IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners();
+                if (infArray.Any(x => x.Port == PortNumber))
+                {
+                    if (!IsConnected)
+                    {
+                        IsConnected = true;
+                        PortConnected.Invoke(this, new EventArgs());
+                    }
+                }
+                else
+                {
+                    if (IsConnected)
+                    {
+                        IsConnected = false;
+                        PortDisconnected.Invoke(this, new EventArgs());
+                    }
+                }
+            }
+            StartThread();
+        });
+        BackgroundThread.Start();
     }
 }
