@@ -17,13 +17,14 @@ public static class IronPythonEngine
     static string[] SearchPaths = new string[]
     {
         @"C:\Program Files\IronPython 2.7\Lib",
+        @$"{Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)}\OneDrive\repos\PyCharmConnector\Engine\Scripts",
         @$"{Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)}\OneDrive\repos\PyCharmConnector\Engine\pydevd-pycharm",
         @$"{Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)}\OneDrive\repos\PythonInsideRevit",
     };
 
     static ScriptEngine Engine;
-    static ScriptScope Scope;
-    static UIApplication UIApplication;
+    public static ScriptScope Scope;
+    public static UIApplication UIApplication;
 
     private static void ExecuteScript(string path)
     {
@@ -61,6 +62,7 @@ public static class IronPythonEngine
 
         // Setup variables
         Scope = IronPython.Hosting.Python.CreateModule(Engine, "main");
+        Scope.SetVariable("window_handle", uiapp.MainWindowHandle);
         Scope.SetVariable("contr_uiapp", contrUIApp);
         Scope.SetVariable("contr_app", contrUIApp.ControlledApplication);
         Scope.SetVariable("uiapp", uiapp);
@@ -79,12 +81,9 @@ public static class IronPythonEngine
         }
     }
 
-    public static void Suspend()
+    public static void SetExtendedVariables()
     {
-        Scope.SetVariable("addin", UIApplication.ActiveAddInId);
-
         var uidoc = UIApplication.ActiveUIDocument;
-
         if (uidoc != null)
         {
             var doc = uidoc.Document;
@@ -94,8 +93,13 @@ public static class IronPythonEngine
             Scope.SetVariable("trans", new Transaction(doc, "PyCharm Transaction"));
             Scope.SetVariable("selection", uidoc.Selection.GetElementIds().Select(x => doc.GetElement(x)).ToList());
         }
-
-        ExecuteScript(@$"{ProjFolder}\suspend.py");
+        Scope.SetVariable("addin", UIApplication.ActiveAddInId);
+    }
+    
+    public static void Suspend()
+    {
+        SetExtendedVariables();
+        ExecuteScript(@$"{RepoFolder}\PyCharmConnector\Engine\Scripts\suspend.py");
     }
 
     public static void Connect()
@@ -106,6 +110,7 @@ public static class IronPythonEngine
             // Engine.Runtime.LoadAssembly(Assembly.LoadFrom(file.FullName));
             Engine.Runtime.LoadAssembly(Assembly.Load(System.IO.File.ReadAllBytes(file.FullName)));
         }
+        SetExtendedVariables();
         ExecuteScript(@$"{ProjFolder}\startup.py");
     }
 

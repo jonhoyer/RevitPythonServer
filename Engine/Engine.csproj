@@ -15,6 +15,7 @@
 	<ItemGroup>
 	  <EmbeddedResource Include="Scripts\connect.py" />
 	  <EmbeddedResource Include="Scripts\stubs.py" />
+	  <None Include="Scripts\suspend.py" />
 	</ItemGroup>
 
 	<ItemGroup>

@@ -1,19 +1,12 @@
 ﻿using Autodesk.Revit.ApplicationServices;
-using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI;
 using Autodesk.Windows;
 using Engine;
-using IronPython.Runtime;
 using PortUtils;
 using PyCharmConnector.Commands;
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
-using System.Linq;
-using System.Reflection;
-using System.Security.Policy;
 
 namespace PyCharmConnector;
 
@@ -23,12 +16,10 @@ public class PyCharmConnector : IExternalApplication
 
     static bool Suspended;
 
-    public static UIControlledApplication UIControlledApplication;
-    public static ControlledApplication ControlledApplication;
-    public static UIApplication UIApplication;
-
-    public static AppDomain Domain;
-    // public static EngineProxy Engine;
+    static UIControlledApplication UIControlledApplication;
+    static ControlledApplication ControlledApplication;
+    static UIApplication UIApplication;
+    static IntPtr WindowHandle;
 
     public Result OnStartup(UIControlledApplication app)
     {
@@ -43,12 +34,6 @@ public class PyCharmConnector : IExternalApplication
         PanelBuilder.BuildRibbonPanel(app);
 
         var user = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-
-        var info = new AppDomainSetup();
-        info.ApplicationBase = @$"{user}\OneDrive\repos\RevitAPI\.cert\bin\";
-        Domain = AppDomain.CreateDomain("EngineDomain", AppDomain.CurrentDomain.Evidence, info);
-        
-        // Engine = new EngineProxy(Domain);
 
         return Result.Succeeded;
     }
@@ -65,13 +50,33 @@ public class PyCharmConnector : IExternalApplication
         return Result.Succeeded;
     }
 
-    public static void OnSuspendCommand()
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    public static extern IntPtr GetForegroundWindow();
+        
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    public static extern void SetForegroundWindow(IntPtr hWnd);
+
+    public static void PassWindowControl(IntPtr hWnd)
+    {
+        var currHWnd = GetForegroundWindow();
+        SetForegroundWindow(hWnd);
+        SetForegroundWindow(currHWnd);
+    }
+
+    public static void WriteToConsole(string line)
+    {
+        Debug.WriteLine(line);
+    }
+    
+    public static void OnSuspendCommand(IntPtr hWnd)
     {
         if (!Suspended)
         {
             Suspended = true;
-            IronPythonEngine.Suspend();
+            
             IronPythonEngine.PostCommand(SuspendCommand.CommandId);
+            
+            PassWindowControl(hWnd);
         }
     }
 
@@ -87,17 +92,23 @@ public class PyCharmConnector : IExternalApplication
     {
         IronPythonEngine.CreateEngine(UIControlledApplication, UIApplication);
         IronPythonEngine.PostCommand(ConnectCommand.CommandId);
+        
+        IronPythonEngine.Scope.SetVariable("debug", WriteToConsole);
+        
+        PassWindowControl(WindowHandle);
     }
 
     public static void OnPortDisconnected(object sender, EventArgs _)
     {
-        // AppDomain.Unload(Domain);
+        IronPythonEngine.PostCommand(DisconnectCommand.CommandId);
+        
+        PassWindowControl(WindowHandle);
     }
 
     public static void OnApplicationInitialized(object sender, ApplicationInitializedEventArgs e)
     {
         UIApplication = new UIApplication(sender as Application);
-
+        WindowHandle = UIApplication.MainWindowHandle;
         Monitor.StartMonitoring();
     }
 

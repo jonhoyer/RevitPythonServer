@@ -323,9 +323,10 @@ class ReaderThread(PyDBDaemonThread):
                         #evaluate command string and invoke appropriate method of PyCharmConnector class
                         #to allow auto suspend during Revit remote debugging
                         from PyCharmConnector import PyCharmConnector
+                        from main import window_handle
                         cmd_str = ID_TO_MEANING.get(str(cmd_id))
                         if cmd_str == 'CMD_THREAD_SUSPEND':
-                            PyCharmConnector.OnSuspendCommand()
+                            PyCharmConnector.OnSuspendCommand(window_handle)
                         elif cmd_str == "CMD_THREAD_RUN":
                             PyCharmConnector.OnRunCommand()
 
