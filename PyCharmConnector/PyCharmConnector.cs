@@ -4,7 +4,6 @@ using Autodesk.Revit.UI;
 using Autodesk.Windows;
 using Engine;
 using PortUtils;
-using PyCharmConnector.Commands;
 using System;
 using System.Diagnostics;
 
@@ -13,9 +12,7 @@ namespace PyCharmConnector;
 public class PyCharmConnector : IExternalApplication
 {
     static PortMonitor Monitor = new PortMonitor(9001);
-
-    static bool Suspended;
-
+    
     static UIControlledApplication UIControlledApplication;
     static ControlledApplication ControlledApplication;
     static UIApplication UIApplication;
@@ -26,21 +23,21 @@ public class PyCharmConnector : IExternalApplication
         UIControlledApplication = app;
         ControlledApplication = app.ControlledApplication;
 
-        ComponentManager.UIElementActivated += OnUIElementActivated;
+        // ComponentManager.UIElementActivated += OnUIElementActivated;
+        
         ControlledApplication.ApplicationInitialized += OnApplicationInitialized;
         Monitor.PortConnected += OnPortConnected;
         Monitor.PortDisconnected += OnPortDisconnected;
 
         PanelBuilder.BuildRibbonPanel(app);
 
-        var user = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-
         return Result.Succeeded;
     }
 
     public Result OnShutdown(UIControlledApplication app)
     {
-        ComponentManager.UIElementActivated -= OnUIElementActivated;
+        // ComponentManager.UIElementActivated -= OnUIElementActivated;
+        
         ControlledApplication.ApplicationInitialized -= OnApplicationInitialized;
         Monitor.PortConnected -= OnPortConnected;
         Monitor.PortDisconnected -= OnPortDisconnected;
@@ -62,47 +59,29 @@ public class PyCharmConnector : IExternalApplication
         SetForegroundWindow(hWnd);
         SetForegroundWindow(currHWnd);
     }
-
-    public static void WriteToConsole(string line)
-    {
-        Debug.WriteLine(line);
-    }
     
     public static void OnSuspendCommand(IntPtr hWnd)
     {
-        if (!Suspended)
-        {
-            Suspended = true;
-            
-            IronPythonEngine.PostCommand(SuspendCommand.CommandId);
-            
-            PassWindowControl(hWnd);
-        }
+        IronPythonEngine.Suspend();
+        PassWindowControl(hWnd);
     }
 
     public static void OnRunCommand()
     {
-        if (Suspended)
-        {
-            Suspended = false;
-        }
+        IronPythonEngine.Continue();
     }
 
     public static void OnPortConnected(object sender, EventArgs _)
     {
         IronPythonEngine.CreateEngine(UIControlledApplication, UIApplication);
-        IronPythonEngine.PostCommand(ConnectCommand.CommandId);
-        
-        IronPythonEngine.Scope.SetVariable("debug", WriteToConsole);
+        IronPythonEngine.Connect();
         
         PassWindowControl(WindowHandle);
     }
 
     public static void OnPortDisconnected(object sender, EventArgs _)
     {
-        IronPythonEngine.PostCommand(DisconnectCommand.CommandId);
-        
-        PassWindowControl(WindowHandle);
+        IronPythonEngine.DisconnectMethod();
     }
 
     public static void OnApplicationInitialized(object sender, ApplicationInitializedEventArgs e)
@@ -114,7 +93,6 @@ public class PyCharmConnector : IExternalApplication
 
     public static void OnUIElementActivated(object sender, UIElementActivatedEventArgs e)
     {
-        var cmdId = e.Item?.Id;
-        // Debug.WriteLine(cmdId);
+        Debug.WriteLine(e.Item?.Id);
     }
 }

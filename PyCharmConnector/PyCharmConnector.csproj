@@ -21,19 +21,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Commands\Resources\console_16.png" />
-    <EmbeddedResource Include="Commands\Resources\console_32.png" />
-    <EmbeddedResource Include="Commands\Resources\pycharm_16.png" />
-    <EmbeddedResource Include="Commands\Resources\pycharm_32.png" />
-    <EmbeddedResource Include="Commands\Resources\stubs_16.png" />
-    <EmbeddedResource Include="Commands\Resources\stubs_32.png" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Include="Commands\CreateStubsCommand.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\Engine\Engine.csproj" />
     <ProjectReference Include="..\PortUtils\PortUtils.csproj" />
   </ItemGroup>
@@ -76,6 +63,11 @@
     <None Update="PyCharmConnector.addin">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\pycharm_16.png" />
+    <EmbeddedResource Include="Resources\pycharm_32.png" />
   </ItemGroup>
 
    <Target Name="PostBuild" AfterTargets="PostBuildEvent">

@@ -272,8 +272,6 @@ class ReaderThread(PyDBDaemonThread):
         self.process_net_command = process_net_command
         self.global_debugger_holder = GlobalDebuggerHolder
 
-
-
     def do_kill_pydev_thread(self):
         #We must close the socket so that it doesn't stay halted there.
         self.killReceived = True
@@ -318,17 +316,25 @@ class ReaderThread(PyDBDaemonThread):
                     try:
                         cmd_id = int(args[0])
                         pydev_log.debug('Received command: %s %s\n' % (ID_TO_MEANING.get(str(cmd_id), '???'), command,))
-                        self.process_command(cmd_id, int(args[1]), args[2])
+
+                        # Supress normal processing of commands
+                        # self.process_command(cmd_id, int(args[1]), args[2])
 
                         #evaluate command string and invoke appropriate method of PyCharmConnector class
                         #to allow auto suspend during Revit remote debugging
                         from PyCharmConnector import PyCharmConnector
-                        from main import window_handle
-                        cmd_str = ID_TO_MEANING.get(str(cmd_id))
-                        if cmd_str == 'CMD_THREAD_SUSPEND':
-                            PyCharmConnector.OnSuspendCommand(window_handle)
-                        elif cmd_str == "CMD_THREAD_RUN":
-                            PyCharmConnector.OnRunCommand()
+                        from main import __ready__, window_handle
+                        if ID_TO_MEANING.get(str(cmd_id)) == 'CMD_THREAD_SUSPEND':
+                            try:
+                                if __ready__:
+                                    self.process_command(cmd_id, int(args[1]), args[2])
+                                    PyCharmConnector.OnSuspendCommand(window_handle)
+                                else:
+                                    sys.stderr.write("Can't suspend process because the debugger is not yet connected!\n")
+                            except:
+                                traceback.print_exc()
+                        else:
+                            self.process_command(cmd_id, int(args[1]), args[2])
 
                     except:
                         traceback.print_exc()
