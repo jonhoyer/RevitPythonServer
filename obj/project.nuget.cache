@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "dgSpecHash": "0poRpAns/CfqHXO59a8ZgjzLWgIrFZjnDwdMx06Rerq7qg3UWKhhOGR5I8n6qN8LF5OVFs1Ls1ZUgeS/ShfnTA==",
+  "success": true,
+  "projectFilePath": "C:\\Users\\jonho\\OneDrive\\repos\\PyCharmConnector\\PyCharmConnector.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\jonho\\.nuget\\packages\\microsoft.netframework.referenceassemblies\\1.0.3\\microsoft.netframework.referenceassemblies.1.0.3.nupkg.sha512",
+    "C:\\Users\\jonho\\.nuget\\packages\\microsoft.netframework.referenceassemblies.net48\\1.0.3\\microsoft.netframework.referenceassemblies.net48.1.0.3.nupkg.sha512"
+  ],
+  "logs": []
+}
