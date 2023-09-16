@@ -64,25 +64,36 @@ public class ConnectorApplication : IExternalApplication
         SetForegroundWindow(currHWnd);
     }
     
+    public static void PostCommand(RevitCommandId cmdId)
+    {
+        try
+        {
+            UIApplication.PostCommand(cmdId);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+        }
+    }
+    
     public static void OnPortSuspended(object sender, PortMonitorEventArgs e)
     {
-        Engine.Suspend();
+        PostCommand(Commands.SuspendCommand.CommandId);
         PassWindowControl(e.WindowHandle);
     }
 
     public static void OnPortConnected(object sender, PortMonitorEventArgs _)
     {
         Engine = new Engine(UIControlledApplication, UIApplication, Monitor);
-        Engine.Connect();
-        
+        PostCommand(Commands.ConnectCommand.CommandId);
         PassWindowControl(WindowHandle);
     }
 
     public static void OnPortDisconnected(object sender, PortMonitorEventArgs _)
     {
-        Engine.TerminateCommand();
+        PostCommand(Commands.DisconnectCommand.CommandId);
     }
-
+    
     public static void OnApplicationInitialized(object sender, ApplicationInitializedEventArgs e)
     {
         UIApplication = new UIApplication(sender as Application);

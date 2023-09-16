@@ -330,7 +330,8 @@ class ReaderThread(PyDBDaemonThread):
                                 else:
                                     sys.stderr.write("Can't suspend process because the debugger is not yet connected!\n")
                             except:
-                                traceback.print_exc()
+                                pass
+                                # traceback.print_exc()
                         else:
                             self.process_command(cmd_id, int(args[1]), args[2])
 

@@ -3,6 +3,7 @@ using Autodesk.Revit.UI;
 using Microsoft.Scripting.Hosting;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -30,7 +31,15 @@ public class Engine
     public void ExecuteScript(string path)
     {
         var script = PythonEngine.CreateScriptSourceFromFile(path);
-        script.Execute(Scope);
+        
+        try
+        {
+            script.Execute(Scope);
+        }
+        catch (Exception e)
+        {
+            Debug.WriteLine(e);
+        }
     }
 
     public void ExecuteCompiledScript(string resourceName)
@@ -91,39 +100,11 @@ public class Engine
         }
         Scope.SetVariable("addin", UIApplication.ActiveAddInId);
     }
-
-    public void PostCommand(RevitCommandId cmdId)
-    {
-        try
-        {
-            UIApplication.PostCommand(cmdId);
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine(e);
-            // throw;
-        }
-    }
-    
-    public void Suspend()
-    {
-        PostCommand(Commands.SuspendCommand.CommandId);
-    }
-
-    public void Connect()
-    {
-        PostCommand(Commands.ConnectCommand.CommandId);
-    }
-    
-    public void Disconnect()
-    {
-        PostCommand(Commands.DisconnectCommand.CommandId);
-    }
     
     public void SuspendCommand()
     {
         SetupVariables();
-        ExecuteCompiledScript(@$"{ProjFolder}\suspend.py");
+        ExecuteScript(@$"{ProjFolder}\suspend.py");
     }
     
     public void ConnectCommand()
@@ -137,17 +118,7 @@ public class Engine
         // }
         
         SetupVariables();
-        
-        // ExecuteScript(@$"{RepoFolder}\PyCharmConnector\Scripts\exception.py");
-
-        // try
-        // {
-        //     ExecuteScript(@$"{ProjFolder}\startup.py");
-        // }
-        // catch (Exception e)
-        // {
-        //     Console.WriteLine(e);
-        // }
+        ExecuteScript(@$"{ProjFolder}\startup.py");
         
         // var script = PythonEngine.CreateScriptSourceFromString(
         //     $"# coding=utf-8\n\nimport traceback\n\ntry:\n    import main\n    {File.ReadAllText(@$"{ProjFolder}\startup.py")}\n    print(\"Startup complete!\")\n    main.__ready__ = True\nexcept:\n    traceback.print_exc()");
@@ -158,6 +129,12 @@ public class Engine
 
     public void TerminateCommand()
     {
+        // Implement command: when an exception is thrown while shutting down, the engine is not
+        // diposed and the script will be executed upon the next startup to make is possible to
+        // debug the failures
+        
         ExecuteScript(@$"{ProjFolder}\shutdown.py");
     }
+    
+    // TODO: Try Engine in a different thread
 }
