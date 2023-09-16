@@ -319,24 +319,24 @@ class ReaderThread(PyDBDaemonThread):
                         cmd_id = int(args[0])
                         pydev_log.debug('Received command: %s %s\n' % (ID_TO_MEANING.get(str(cmd_id), '???'), command,))
 
-                        # jonas edit
-                        # Supress normal processing of commands
-                        # self.process_command(cmd_id, int(args[1]), args[2])
+                        # jonas edit: Preprocess CMD_THREAD_SUSPEND command
+                        from main import __ready__, __monitor__, __handle__
 
-                        #evaluate command string and invoke appropriate method of PyCharmConnector class
-                        #to allow auto suspend during Revit remote debugging
-                        from main import __connector__, __ready__, __handle__
                         if ID_TO_MEANING.get(str(cmd_id)) == 'CMD_THREAD_SUSPEND':
                             try:
                                 if __ready__:
                                     self.process_command(cmd_id, int(args[1]), args[2])
-                                    __connector__.OnSuspendCommand(__handle__)
+                                    __monitor__.InvokePortSuspended(__handle__)
                                 else:
                                     sys.stderr.write("Can't suspend process because the debugger is not yet connected!\n")
                             except:
                                 traceback.print_exc()
                         else:
                             self.process_command(cmd_id, int(args[1]), args[2])
+
+                        # default implementation
+                        # self.process_command(cmd_id, int(args[1]), args[2])
+                        # jonas edit end
 
                     except:
                         traceback.print_exc()

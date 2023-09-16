@@ -12,7 +12,7 @@ public class ConnectCommand : IExternalCommand
 
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
     {
-        Engine.ConnectCommand();
+        ConnectorApplication.Engine.ConnectCommand();
 
         return Result.Succeeded;
     }

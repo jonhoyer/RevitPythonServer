@@ -12,7 +12,7 @@ public class DisconnectCommand : IExternalCommand
 
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
     {
-        Engine.TerminateCommand();
+        ConnectorApplication.Engine.TerminateCommand();
 
         return Result.Succeeded;
     }

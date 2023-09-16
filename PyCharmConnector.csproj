@@ -70,7 +70,7 @@
   </ItemGroup>
 
    <Target Name="PostBuild" AfterTargets="PostBuildEvent">
-    <Exec Command="copy &quot;$(TargetDir)*dll&quot; &quot;..\..\..\..\OneDrive\repos\RevitAPI\.cert\bin\&quot;" />
+    <Exec Command="copy &quot;$(TargetDir)*dll&quot; &quot;..\..\..\OneDrive\repos\RevitAPI\.cert\bin\&quot;" />
    </Target>
 
 </Project>

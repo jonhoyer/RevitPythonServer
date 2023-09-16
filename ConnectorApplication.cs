@@ -16,6 +16,8 @@ public class ConnectorApplication : IExternalApplication
     static UIApplication UIApplication;
     static IntPtr WindowHandle;
 
+    public static Engine Engine;
+
     public Result OnStartup(UIControlledApplication app)
     {
         UIControlledApplication = app;
@@ -24,6 +26,8 @@ public class ConnectorApplication : IExternalApplication
         // ComponentManager.UIElementActivated += OnUIElementActivated;
         
         ControlledApplication.ApplicationInitialized += OnApplicationInitialized;
+        
+        Monitor.PortSuspended += OnPortSuspended;
         Monitor.PortConnected += OnPortConnected;
         Monitor.PortDisconnected += OnPortDisconnected;
 
@@ -37,6 +41,8 @@ public class ConnectorApplication : IExternalApplication
         // ComponentManager.UIElementActivated -= OnUIElementActivated;
         
         ControlledApplication.ApplicationInitialized -= OnApplicationInitialized;
+        
+        Monitor.PortConnected -= OnPortSuspended;
         Monitor.PortConnected -= OnPortConnected;
         Monitor.PortDisconnected -= OnPortDisconnected;
 
@@ -58,21 +64,21 @@ public class ConnectorApplication : IExternalApplication
         SetForegroundWindow(currHWnd);
     }
     
-    public static void OnSuspendCommand(IntPtr hWnd)
+    public static void OnPortSuspended(object sender, PortMonitorEventArgs e)
     {
         Engine.Suspend();
-        PassWindowControl(hWnd);
+        PassWindowControl(e.WindowHandle);
     }
 
-    public static void OnPortConnected(object sender, EventArgs _)
+    public static void OnPortConnected(object sender, PortMonitorEventArgs _)
     {
-        Engine.CreateEngine(UIControlledApplication, UIApplication);
+        Engine = new Engine(UIControlledApplication, UIApplication, Monitor);
         Engine.Connect();
         
         PassWindowControl(WindowHandle);
     }
 
-    public static void OnPortDisconnected(object sender, EventArgs _)
+    public static void OnPortDisconnected(object sender, PortMonitorEventArgs _)
     {
         Engine.TerminateCommand();
     }

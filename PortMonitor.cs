@@ -7,8 +7,9 @@ namespace PyCharmConnector;
 
 public class PortMonitor
 {
-    public event EventHandler PortConnected;
-    public event EventHandler PortDisconnected;
+    public event EventHandler<PortMonitorEventArgs> PortSuspended;
+    public event EventHandler<PortMonitorEventArgs> PortConnected;
+    public event EventHandler<PortMonitorEventArgs> PortDisconnected;
 
     public PortMonitor(int portNum)
     {
@@ -46,7 +47,7 @@ public class PortMonitor
                     if (!IsConnected)
                     {
                         IsConnected = true;
-                        PortConnected.Invoke(this, new EventArgs());
+                        PortConnected?.Invoke(this, new PortMonitorEventArgs());
                     }
                 }
                 else
@@ -54,7 +55,7 @@ public class PortMonitor
                     if (IsConnected)
                     {
                         IsConnected = false;
-                        PortDisconnected.Invoke(this, new EventArgs());
+                        PortDisconnected?.Invoke(this, new PortMonitorEventArgs());
                     }
                 }
             }
@@ -62,4 +63,14 @@ public class PortMonitor
         });
         BackgroundThread.Start();
     }
+
+    public void InvokePortSuspended(IntPtr hWnd)
+    {
+        PortSuspended?.Invoke(this, new PortMonitorEventArgs() { WindowHandle = hWnd});
+    }
+}
+
+public class PortMonitorEventArgs : EventArgs
+{
+    public IntPtr WindowHandle { get; set; }
 }

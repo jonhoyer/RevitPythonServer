@@ -6,34 +6,34 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Threading;
+using IronPython.Runtime.Operations;
 
 namespace PyCharmConnector;
 
-public static class Engine
+public class Engine
 {
     internal static string UserFolder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     internal static string RepoFolder = @$"{UserFolder}\OneDrive\repos";
-    internal static string ScrpFolder = @$"{RepoFolder}\PyCharmConnector\Engine\Scripts";
     internal static string ProjFolder = @$"{RepoFolder}\PythonInsideRevit";
     internal static string[] SearchPaths = new string[]
     {
         @"C:\Program Files\IronPython 2.7\Lib",
-        @$"{RepoFolder}\PyCharmConnector\Engine\Scripts",
-        @$"{RepoFolder}\PyCharmConnector\Engine\pydevd-pycharm",
+        @$"{RepoFolder}\PyCharmConnector\pydevd-pycharm",
         @$"{RepoFolder}\PythonInsideRevit",
     };
 
-    static ScriptEngine PythonEngine;
-    static ScriptScope Scope;
-    static UIApplication UIApplication;
+    ScriptEngine PythonEngine;
+    ScriptScope Scope;
+    UIApplication UIApplication;
 
-    public static void ExecuteScript(string path)
+    public void ExecuteScript(string path)
     {
         var script = PythonEngine.CreateScriptSourceFromFile(path);
         script.Execute(Scope);
     }
 
-    public static void ExecuteCompiledScript(string resourceName)
+    public void ExecuteCompiledScript(string resourceName)
     {
         using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName);
         using var reader = new StreamReader(stream);
@@ -41,7 +41,7 @@ public static class Engine
         script.Execute(Scope);
     }
 
-    public static void CreateEngine(UIControlledApplication contrUIApp, UIApplication uiapp)
+    public Engine(UIControlledApplication contrUIApp, UIApplication uiapp, PortMonitor monitor)
     {
         UIApplication = uiapp;
 
@@ -63,8 +63,9 @@ public static class Engine
         
         // Setup internal variables for processing
         Scope.SetVariable("__ready__", false);
-        Scope.SetVariable("__connector__", typeof(ConnectorApplication));
+        Scope.SetVariable("__monitor__", monitor);
         Scope.SetVariable("__handle__", uiapp.MainWindowHandle);
+        Scope.SetVariable("__engine__", this);
 
         // Setup variables
         Scope.SetVariable("contr_uiapp", contrUIApp);
@@ -76,7 +77,7 @@ public static class Engine
         PythonEngine.SetSearchPaths(SearchPaths);
     }
 
-    public static void SetupVariables()
+    public void SetupVariables()
     {
         var uidoc = UIApplication.ActiveUIDocument;
         if (uidoc != null)
@@ -91,7 +92,7 @@ public static class Engine
         Scope.SetVariable("addin", UIApplication.ActiveAddInId);
     }
 
-    public static void PostCommand(RevitCommandId cmdId)
+    public void PostCommand(RevitCommandId cmdId)
     {
         try
         {
@@ -104,29 +105,28 @@ public static class Engine
         }
     }
     
-    public static void Suspend()
+    public void Suspend()
     {
-        SetupVariables();
-        ExecuteScript(@$"{ProjFolder}\suspend.py");
         PostCommand(Commands.SuspendCommand.CommandId);
     }
 
-    public static void Connect()
+    public void Connect()
     {
         PostCommand(Commands.ConnectCommand.CommandId);
     }
     
-    public static void Disconnect()
+    public void Disconnect()
     {
         PostCommand(Commands.DisconnectCommand.CommandId);
     }
     
-    public static void SuspendCommand()
+    public void SuspendCommand()
     {
-        ExecuteCompiledScript("PyCharmConnector.Scripts.suspend.py");
+        SetupVariables();
+        ExecuteCompiledScript(@$"{ProjFolder}\suspend.py");
     }
     
-    public static void ConnectCommand()
+    public void ConnectCommand()
     {
         ExecuteCompiledScript("PyCharmConnector.Scripts.connect.py");
         
@@ -138,8 +138,8 @@ public static class Engine
         
         SetupVariables();
         
-        ExecuteScript(@$"{ProjFolder}\startup.py");
-        
+        // ExecuteScript(@$"{RepoFolder}\PyCharmConnector\Scripts\exception.py");
+
         // try
         // {
         //     ExecuteScript(@$"{ProjFolder}\startup.py");
@@ -148,11 +148,15 @@ public static class Engine
         // {
         //     Console.WriteLine(e);
         // }
+        
+        // var script = PythonEngine.CreateScriptSourceFromString(
+        //     $"# coding=utf-8\n\nimport traceback\n\ntry:\n    import main\n    {File.ReadAllText(@$"{ProjFolder}\startup.py")}\n    print(\"Startup complete!\")\n    main.__ready__ = True\nexcept:\n    traceback.print_exc()");
+        // script.Execute(Scope);
 
         Scope.SetVariable("__ready__", true);
     }
 
-    public static void TerminateCommand()
+    public void TerminateCommand()
     {
         ExecuteScript(@$"{ProjFolder}\shutdown.py");
     }
