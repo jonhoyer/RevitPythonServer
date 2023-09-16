@@ -2,14 +2,12 @@
 using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI;
 using Autodesk.Windows;
-using Engine;
-using PortUtils;
 using System;
 using System.Diagnostics;
 
 namespace PyCharmConnector;
 
-public class PyCharmConnector : IExternalApplication
+public class ConnectorApplication : IExternalApplication
 {
     static PortMonitor Monitor = new PortMonitor(9001);
     
@@ -62,26 +60,21 @@ public class PyCharmConnector : IExternalApplication
     
     public static void OnSuspendCommand(IntPtr hWnd)
     {
-        IronPythonEngine.Suspend();
+        Engine.Suspend();
         PassWindowControl(hWnd);
-    }
-
-    public static void OnRunCommand()
-    {
-        IronPythonEngine.Continue();
     }
 
     public static void OnPortConnected(object sender, EventArgs _)
     {
-        IronPythonEngine.CreateEngine(UIControlledApplication, UIApplication);
-        IronPythonEngine.Connect();
+        Engine.CreateEngine(UIControlledApplication, UIApplication);
+        Engine.Connect();
         
         PassWindowControl(WindowHandle);
     }
 
     public static void OnPortDisconnected(object sender, EventArgs _)
     {
-        IronPythonEngine.DisconnectMethod();
+        Engine.TerminateCommand();
     }
 
     public static void OnApplicationInitialized(object sender, ApplicationInitializedEventArgs e)

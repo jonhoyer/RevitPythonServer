@@ -13,11 +13,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <EmbeddedResource Include="Scripts\connect.py" />
-	  <EmbeddedResource Include="Scripts\stubs.py" />
-	  <EmbeddedResource Include="Scripts\suspend.py" />
 	  <None Remove="Scripts\shutdown.py" />
-	  <EmbeddedResource Include="Scripts\shutdown.py" />
 	</ItemGroup>
 
 	<ItemGroup>

@@ -71,9 +71,11 @@ from _pydev_imps._pydev_saved_modules import threading
 from _pydev_imps._pydev_saved_modules import time
 from _pydev_imps._pydev_saved_modules import socket
 from socket import socket, AF_INET, SOCK_STREAM, SHUT_RD, SHUT_WR, SOL_SOCKET, SO_REUSEADDR, SHUT_RDWR, timeout
+
+from _pydevd_bundle.pydevd_additional_thread_info_regular import set_additional_thread_info
 from _pydevd_bundle.pydevd_constants import DebugInfoHolder, get_thread_id, IS_JYTHON, IS_PY2, IS_PY3K, \
     IS_PY36_OR_GREATER, STATE_RUN, dict_keys, ASYNC_EVAL_TIMEOUT_SEC, IS_IRONPYTHON, GlobalDebuggerHolder, \
-    get_global_debugger, GetGlobalDebugger, set_global_debugger, NEXT_VALUE_SEPARATOR
+    get_global_debugger, GetGlobalDebugger, set_global_debugger, NEXT_VALUE_SEPARATOR, STATE_SUSPEND
 from _pydev_bundle.pydev_override import overrides
 import json
 import weakref
@@ -317,18 +319,18 @@ class ReaderThread(PyDBDaemonThread):
                         cmd_id = int(args[0])
                         pydev_log.debug('Received command: %s %s\n' % (ID_TO_MEANING.get(str(cmd_id), '???'), command,))
 
+                        # jonas edit
                         # Supress normal processing of commands
                         # self.process_command(cmd_id, int(args[1]), args[2])
 
                         #evaluate command string and invoke appropriate method of PyCharmConnector class
                         #to allow auto suspend during Revit remote debugging
-                        from PyCharmConnector import PyCharmConnector
-                        from main import __ready__, window_handle
+                        from main import __connector__, __ready__, __handle__
                         if ID_TO_MEANING.get(str(cmd_id)) == 'CMD_THREAD_SUSPEND':
                             try:
                                 if __ready__:
                                     self.process_command(cmd_id, int(args[1]), args[2])
-                                    PyCharmConnector.OnSuspendCommand(window_handle)
+                                    __connector__.OnSuspendCommand(__handle__)
                                 else:
                                     sys.stderr.write("Can't suspend process because the debugger is not yet connected!\n")
                             except:

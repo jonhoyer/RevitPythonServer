@@ -938,6 +938,7 @@ class PyDB(object):
     def get_user_type_renderers(self):
         return self.__user_type_renderers
 
+    # jonas comment: This method is responsible for the suspend
     def _mark_suspend(self, thread, stop_reason):
         info = set_additional_thread_info(thread)
         info.suspend_type = PYTHON_SUSPEND
@@ -968,15 +969,18 @@ class PyDB(object):
             If this is a pause to suspend all threads, any thread can be considered as the 'main'
             thread paused.
         '''
+
         self._threads_suspended_single_notification.increment_suspend_time()
         if is_pause:
             self._threads_suspended_single_notification.on_pause()
 
+        # jonas comment: the _mark_suspend function is resposible for setting the actual suspend
         info = self._mark_suspend(thread, stop_reason)
 
         if is_pause:
             # Must set tracing after setting the state to suspend.
             frame = info.get_topmost_frame(thread)
+
             if frame is not None:
                 try:
                     self.set_trace_for_frame_and_parents(frame)
@@ -1306,6 +1310,7 @@ class PyDB(object):
             frame = frame.f_back
 
         del frame
+
 
     def _create_pydb_command_thread(self):
         curr_pydb_command_thread = self.py_db_command_thread
@@ -1715,7 +1720,6 @@ def settrace(
         )
     finally:
         _set_trace_lock.release()
-
 
 
 _set_trace_lock = thread.allocate_lock()

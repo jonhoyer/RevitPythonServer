@@ -1,9 +1,7 @@
-﻿using System.Reflection;
-using Autodesk.Revit.UI;
+﻿using Autodesk.Revit.UI;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using Engine;
-using Engine.Commands;
+using PyCharmConnector.Commands;
 
 namespace PyCharmConnector;
 
@@ -13,7 +11,7 @@ public static class PanelBuilder
 
     internal static void BuildRibbonPanel(UIControlledApplication application)
     {
-        var cmdAssembly = typeof(IronPythonEngine).Assembly;
+        var cmdAssembly = typeof(Engine).Assembly;
 
         RibbonPanel ribbonPanel = application.CreateRibbonPanel(APP_NAME);
 
@@ -46,16 +44,6 @@ public static class PanelBuilder
         pbdSuspend.LargeImage = GetEmbeddedPng("PyCharmConnector.Resources.pycharm_32.png");
         pbdSuspend.AvailabilityClassName = typeof(CommandAvail).FullName;
         ribbonPanel.AddItem(pbdSuspend);
-        
-        PushButtonData pbdContinue = new PushButtonData(
-            "ContinueButton",
-            "Continue",
-            cmdAssembly.Location,
-            typeof(ContinueCommand).FullName);
-        pbdContinue.Image = GetEmbeddedPng("PyCharmConnector.Resources.pycharm_16.png");
-        pbdContinue.LargeImage = GetEmbeddedPng("PyCharmConnector.Resources.pycharm_32.png");
-        pbdContinue.AvailabilityClassName = typeof(CommandAvail).FullName;
-        ribbonPanel.AddItem(pbdContinue);
     }
 
     private static ImageSource GetEmbeddedPng(string imageName)

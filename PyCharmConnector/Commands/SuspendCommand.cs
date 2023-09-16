@@ -1,9 +1,8 @@
 ﻿using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
-using Engine;
 
-namespace Engine.Commands;
+namespace PyCharmConnector.Commands;
 
 [Regeneration(RegenerationOption.Manual)]
 [Transaction(TransactionMode.Manual)]
@@ -13,9 +12,8 @@ public class SuspendCommand : IExternalCommand
 
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
     {
-        IronPythonEngine.Suspended = true;
 
-        IronPythonEngine.ExecuteCompiledScript("Engine.Scripts.suspend.py");
+        Engine.SuspendCommand();
 
         return Result.Succeeded;
     }

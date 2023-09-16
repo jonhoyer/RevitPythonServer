@@ -126,6 +126,7 @@ def process_net_command(py_db, cmd_id, seq, text):
                     py_db.post_internal_command(internal_get_thread_stack, '*')
 
             elif cmd_id == CMD_THREAD_SUSPEND:
+                # jonas comment: here all the commands are evaluated and processed
                 # Yes, thread suspend is done at this point, not through an internal command.
                 threads = []
                 suspend_all = text.strip() == '*'
@@ -137,7 +138,8 @@ def process_net_command(py_db, cmd_id, seq, text):
                     
                 else:
                     threads = [pydevd_find_thread_by_id(text)]
-                    
+
+                # jonas comment: here the set_suspend method is called with the appropriate parameters
                 for t in threads:
                     if t is None:
                         continue

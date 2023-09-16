@@ -2,19 +2,18 @@
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 
-namespace Engine.Commands;
+namespace PyCharmConnector.Commands;
 
 [Regeneration(RegenerationOption.Manual)]
 [Transaction(TransactionMode.Manual)]
-public class ContinueCommand : IExternalCommand
+public class ConnectCommand : IExternalCommand
 {
-    public static RevitCommandId CommandId = RevitCommandId.LookupCommandId("CustomCtrl_%CustomCtrl_%Add-Ins%PyCharm%ContinueButton");
+    public static RevitCommandId CommandId = RevitCommandId.LookupCommandId("CustomCtrl_%CustomCtrl_%Add-Ins%PyCharm%ConnectButton");
 
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
     {
-        IronPythonEngine.Suspended = false;
+        Engine.ConnectCommand();
 
         return Result.Succeeded;
     }
 }
-

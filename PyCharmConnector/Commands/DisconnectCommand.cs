@@ -2,7 +2,7 @@
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 
-namespace Engine.Commands;
+namespace PyCharmConnector.Commands;
 
 [Regeneration(RegenerationOption.Manual)]
 [Transaction(TransactionMode.Manual)]
@@ -12,7 +12,7 @@ public class DisconnectCommand : IExternalCommand
 
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
     {
-        IronPythonEngine.ExecuteCompiledScript("Engine.Scripts.shutdown.py");
+        Engine.TerminateCommand();
 
         return Result.Succeeded;
     }

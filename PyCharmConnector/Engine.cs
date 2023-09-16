@@ -3,15 +3,13 @@ using Autodesk.Revit.UI;
 using Microsoft.Scripting.Hosting;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using Engine.Commands;
 
-namespace Engine;
+namespace PyCharmConnector;
 
-public static class IronPythonEngine
+public static class Engine
 {
     internal static string UserFolder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     internal static string RepoFolder = @$"{UserFolder}\OneDrive\repos";
@@ -25,17 +23,13 @@ public static class IronPythonEngine
         @$"{RepoFolder}\PythonInsideRevit",
     };
 
-    internal static bool Suspended;
-    
-    internal static bool Connected;
-    
-    static ScriptEngine Engine;
+    static ScriptEngine PythonEngine;
     static ScriptScope Scope;
     static UIApplication UIApplication;
 
     public static void ExecuteScript(string path)
     {
-        var script = Engine.CreateScriptSourceFromFile(path);
+        var script = PythonEngine.CreateScriptSourceFromFile(path);
         script.Execute(Scope);
     }
 
@@ -43,7 +37,7 @@ public static class IronPythonEngine
     {
         using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName);
         using var reader = new StreamReader(stream);
-        var script = Engine.CreateScriptSourceFromString(reader.ReadToEnd());
+        var script = PythonEngine.CreateScriptSourceFromString(reader.ReadToEnd());
         script.Execute(Scope);
     }
 
@@ -52,7 +46,7 @@ public static class IronPythonEngine
         UIApplication = uiapp;
 
         // create engine
-        Engine = IronPython.Hosting.Python.CreateEngine(
+        PythonEngine = IronPython.Hosting.Python.CreateEngine(
             new Dictionary<string, object>()
             {
                 { "Frames", true },
@@ -60,37 +54,29 @@ public static class IronPythonEngine
             });
 
         // Load assemblies for python engine
-        Engine.Runtime.LoadAssembly(typeof(Document).Assembly);
-        Engine.Runtime.LoadAssembly(typeof(UIDocument).Assembly);
-        Engine.Runtime.LoadAssembly(Assembly.LoadFrom(@$"{RepoFolder}\RevitAPI\.cert\bin\PyCharmConnector.dll"));
+        PythonEngine.Runtime.LoadAssembly(typeof(Document).Assembly);
+        PythonEngine.Runtime.LoadAssembly(typeof(UIDocument).Assembly);
+        PythonEngine.Runtime.LoadAssembly(typeof(Engine).Assembly);
+        PythonEngine.Runtime.LoadAssembly(typeof(ConnectorApplication).Assembly);
 
-        // Add search paths
-        Engine.SetSearchPaths(SearchPaths);
+        Scope = IronPython.Hosting.Python.CreateModule(PythonEngine, "main");
+        
+        // Setup internal variables for processing
+        Scope.SetVariable("__ready__", false);
+        Scope.SetVariable("__connector__", typeof(ConnectorApplication));
+        Scope.SetVariable("__handle__", uiapp.MainWindowHandle);
 
         // Setup variables
-        Scope = IronPython.Hosting.Python.CreateModule(Engine, "main");
-        Scope.SetVariable("window_handle", uiapp.MainWindowHandle);
         Scope.SetVariable("contr_uiapp", contrUIApp);
         Scope.SetVariable("contr_app", contrUIApp.ControlledApplication);
         Scope.SetVariable("uiapp", uiapp);
         Scope.SetVariable("app", uiapp.Application);
         
-        Scope.SetVariable("__ready__", false);
+        // Add search paths
+        PythonEngine.SetSearchPaths(SearchPaths);
     }
 
-    public static void PostCommand(RevitCommandId cmdId)
-    {
-        try
-        {
-            UIApplication.PostCommand(cmdId);
-        }
-        catch (Exception e)
-        {
-            Debug.WriteLine(e);
-        }
-    }
-
-    public static void SetExtendedVariables()
+    public static void SetupVariables()
     {
         var uidoc = UIApplication.ActiveUIDocument;
         if (uidoc != null)
@@ -104,65 +90,70 @@ public static class IronPythonEngine
         }
         Scope.SetVariable("addin", UIApplication.ActiveAddInId);
     }
-    
-    public static void Suspend()
+
+    public static void PostCommand(RevitCommandId cmdId)
     {
-        SetExtendedVariables();
-        ExecuteScript(@$"{ProjFolder}\suspend.py");
         try
         {
-            UIApplication.PostCommand(SuspendCommand.CommandId);
+            UIApplication.PostCommand(cmdId);
         }
         catch (Exception e)
         {
-            Debug.WriteLine(e);
+            Console.WriteLine(e);
+            // throw;
         }
     }
     
-    public static void Continue()
+    public static void Suspend()
     {
+        SetupVariables();
+        ExecuteScript(@$"{ProjFolder}\suspend.py");
+        PostCommand(Commands.SuspendCommand.CommandId);
     }
 
     public static void Connect()
     {
-        PostCommand(ConnectCommand.CommandId);
+        PostCommand(Commands.ConnectCommand.CommandId);
     }
     
-    public static void ConnectMethod()
+    public static void Disconnect()
     {
-        ExecuteCompiledScript("Engine.Scripts.connect.py");
+        PostCommand(Commands.DisconnectCommand.CommandId);
+    }
+    
+    public static void SuspendCommand()
+    {
+        ExecuteCompiledScript("PyCharmConnector.Scripts.suspend.py");
+    }
+    
+    public static void ConnectCommand()
+    {
+        ExecuteCompiledScript("PyCharmConnector.Scripts.connect.py");
         
-        foreach (var file in new DirectoryInfo(@$"{UserFolder}\OneDrive\repos\RevitAPI\.cert\bin").GetFiles("*.dll"))
-        {
-            // Engine.Runtime.LoadAssembly(Assembly.LoadFrom(file.FullName));
-            Engine.Runtime.LoadAssembly(Assembly.Load(System.IO.File.ReadAllBytes(file.FullName)));
-        }
+        // foreach (var file in new DirectoryInfo(@$"{UserFolder}\OneDrive\repos\RevitAPI\.cert\bin").GetFiles("*.dll"))
+        // {
+        //     // Engine.Runtime.LoadAssembly(Assembly.LoadFrom(file.FullName));
+        //     Engine.Runtime.LoadAssembly(Assembly.Load(System.IO.File.ReadAllBytes(file.FullName)));
+        // }
         
-        SetExtendedVariables();
+        SetupVariables();
         
-        try
-        {
-            ExecuteScript(@$"{ProjFolder}\startup.py");
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine(e);
-        }
+        ExecuteScript(@$"{ProjFolder}\startup.py");
+        
+        // try
+        // {
+        //     ExecuteScript(@$"{ProjFolder}\startup.py");
+        // }
+        // catch (Exception e)
+        // {
+        //     Console.WriteLine(e);
+        // }
 
         Scope.SetVariable("__ready__", true);
     }
 
-    public static void DisconnectMethod()
+    public static void TerminateCommand()
     {
-        try
-        {
-            ExecuteScript(@$"{ProjFolder}\shutdown.py");
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine(e);
-        }
-        
-        Connected = false;
+        ExecuteScript(@$"{ProjFolder}\shutdown.py");
     }
 }

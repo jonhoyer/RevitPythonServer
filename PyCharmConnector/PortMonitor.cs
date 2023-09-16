@@ -3,7 +3,7 @@ using System;
 using System.Linq;
 using System.Threading;
 
-namespace PortUtils;
+namespace PyCharmConnector;
 
 public class PortMonitor
 {
