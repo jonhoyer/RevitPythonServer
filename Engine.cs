@@ -8,33 +8,30 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
+using IronPython.Modules;
 using IronPython.Runtime.Operations;
 
 namespace PyCharmConnector;
 
 public class Engine
 {
-    internal static string UserFolder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-    internal static string RepoFolder = @$"{UserFolder}\OneDrive\repos";
-    internal static string ProjFolder = @$"{RepoFolder}\PythonInsideRevit";
-    internal static string[] SearchPaths = new string[]
-    {
-        @"C:\Program Files\IronPython 2.7\Lib",
-        @$"{RepoFolder}\PyCharmConnector\pydevd-pycharm",
-        @$"{RepoFolder}\PythonInsideRevit",
-    };
+    static bool Initialized = false;
+    
+    static string UserFolder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    static string RepoFolder = @$"{UserFolder}\OneDrive\repos";
+    static string ProjFolder = @$"{RepoFolder}\PythonInsideRevit";
 
-    ScriptEngine PythonEngine;
-    ScriptScope Scope;
-    UIApplication UIApplication;
+    static ScriptEngine PythonEngine;
+    static ScriptScope Scope;
+    static UIApplication UIApplication;
 
-    public void ExecuteScript(string path)
+    private static Dictionary<string, DateTime> Assemblies;
+    
+    public static void ExecuteScript(string path)
     {
-        var script = PythonEngine.CreateScriptSourceFromFile(path);
-        
         try
         {
-            script.Execute(Scope);
+            PythonEngine.CreateScriptSourceFromFile(path).Execute(Scope);
         }
         catch (Exception e)
         {
@@ -42,7 +39,7 @@ public class Engine
         }
     }
 
-    public void ExecuteCompiledScript(string resourceName)
+    public static void ExecuteCompiledScript(string resourceName)
     {
         using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName);
         using var reader = new StreamReader(stream);
@@ -50,8 +47,14 @@ public class Engine
         script.Execute(Scope);
     }
 
-    public Engine(UIControlledApplication contrUIApp, UIApplication uiapp, PortMonitor monitor)
+    public static void TryInitializeEngine(UIControlledApplication contrUIApp, UIApplication uiapp, PortMonitor monitor)
     {
+        if (Initialized && PythonEngine != null)
+        {
+            return;
+        }
+
+        Assemblies = new();
         UIApplication = uiapp;
 
         // create engine
@@ -74,7 +77,6 @@ public class Engine
         Scope.SetVariable("__ready__", false);
         Scope.SetVariable("__monitor__", monitor);
         Scope.SetVariable("__handle__", uiapp.MainWindowHandle);
-        Scope.SetVariable("__engine__", this);
 
         // Setup variables
         Scope.SetVariable("contr_uiapp", contrUIApp);
@@ -83,10 +85,21 @@ public class Engine
         Scope.SetVariable("app", uiapp.Application);
         
         // Add search paths
-        PythonEngine.SetSearchPaths(SearchPaths);
+        PythonEngine.SetSearchPaths(new []
+        {
+            @"C:\Program Files\IronPython 2.7\Lib",
+            @$"{RepoFolder}\PyCharmConnector\pydevd-pycharm",
+            @$"{RepoFolder}\PythonInsideRevit",
+        });
     }
 
-    public void SetupVariables()
+    public static void PostMessage(string msg)
+    {
+        var script = PythonEngine.CreateScriptSourceFromString($"import sys\nsys.stderr.write(\"{msg}\")");
+        script.Execute(Scope);
+    }
+
+    public static void SetupVariables()
     {
         var uidoc = UIApplication.ActiveUIDocument;
         if (uidoc != null)
@@ -101,39 +114,66 @@ public class Engine
         Scope.SetVariable("addin", UIApplication.ActiveAddInId);
     }
     
-    public void SuspendCommand()
+    public static void SuspendCommand()
     {
+        LoadAssemblies();
         SetupVariables();
         ExecuteScript(@$"{ProjFolder}\suspend.py");
     }
     
-    public void ConnectCommand()
+    public static void ConnectCommand()
     {
         ExecuteCompiledScript("PyCharmConnector.Scripts.connect.py");
-        
-        // foreach (var file in new DirectoryInfo(@$"{UserFolder}\OneDrive\repos\RevitAPI\.cert\bin").GetFiles("*.dll"))
-        // {
-        //     // Engine.Runtime.LoadAssembly(Assembly.LoadFrom(file.FullName));
-        //     Engine.Runtime.LoadAssembly(Assembly.Load(System.IO.File.ReadAllBytes(file.FullName)));
-        // }
-        
-        SetupVariables();
-        ExecuteScript(@$"{ProjFolder}\startup.py");
-        
-        // var script = PythonEngine.CreateScriptSourceFromString(
-        //     $"# coding=utf-8\n\nimport traceback\n\ntry:\n    import main\n    {File.ReadAllText(@$"{ProjFolder}\startup.py")}\n    print(\"Startup complete!\")\n    main.__ready__ = True\nexcept:\n    traceback.print_exc()");
-        // script.Execute(Scope);
 
+        LoadAssemblies();
+        
+        if (!Initialized)
+        {
+            SetupVariables();
+            ExecuteScript(@$"{ProjFolder}\startup.py");
+            Initialized = true;
+        }
+        else
+        {
+            PostMessage("The Engine didnt terminate gracefully!");            
+            ExecuteScript(@$"{ProjFolder}\shutdown.py");
+        }
+        
         Scope.SetVariable("__ready__", true);
     }
 
-    public void TerminateCommand()
+    public static void TerminateCommand()
     {
         // Implement command: when an exception is thrown while shutting down, the engine is not
         // diposed and the script will be executed upon the next startup to make is possible to
         // debug the failures
         
-        ExecuteScript(@$"{ProjFolder}\shutdown.py");
+        ExecuteCompiledScript("PyCharmConnector.Scripts.terminate.py");
+        try
+        {
+            PythonEngine.CreateScriptSourceFromFile(@$"{ProjFolder}\shutdown.py").Execute(Scope);
+            Initialized = false;
+            PythonEngine = null;
+        }
+        catch (Exception e)
+        {
+            Debug.WriteLine(e);
+        }
+    }
+
+    public static void LoadAssemblies()
+    {
+        foreach (var file in new DirectoryInfo(@$"{UserFolder}\OneDrive\repos\RevitAPI\.cert\bin").GetFiles("*.dll"))
+        {
+            if (file.Name != "PyCharmConnector.dll")
+            {
+                if (!Assemblies.ContainsKey(file.FullName) || !(file.LastWriteTime == Assemblies[file.FullName]))
+                {
+                    PythonEngine.Runtime.LoadAssembly(Assembly.Load(System.IO.File.ReadAllBytes(file.FullName)));
+                    Assemblies[file.FullName] = file.LastWriteTime;
+                }
+            }
+        }
     }
     
     // TODO: Try Engine in a different thread

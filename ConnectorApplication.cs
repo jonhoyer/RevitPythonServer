@@ -16,8 +16,6 @@ public class ConnectorApplication : IExternalApplication
     static UIApplication UIApplication;
     static IntPtr WindowHandle;
 
-    public static Engine Engine;
-
     public Result OnStartup(UIControlledApplication app)
     {
         UIControlledApplication = app;
@@ -84,7 +82,7 @@ public class ConnectorApplication : IExternalApplication
 
     public static void OnPortConnected(object sender, PortMonitorEventArgs _)
     {
-        Engine = new Engine(UIControlledApplication, UIApplication, Monitor);
+        Engine.TryInitializeEngine(UIControlledApplication, UIApplication, Monitor);
         PostCommand(Commands.ConnectCommand.CommandId);
         PassWindowControl(WindowHandle);
     }
@@ -92,6 +90,7 @@ public class ConnectorApplication : IExternalApplication
     public static void OnPortDisconnected(object sender, PortMonitorEventArgs _)
     {
         PostCommand(Commands.DisconnectCommand.CommandId);
+        PassWindowControl(WindowHandle);
     }
     
     public static void OnApplicationInitialized(object sender, ApplicationInitializedEventArgs e)

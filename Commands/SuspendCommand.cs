@@ -12,7 +12,7 @@ public class SuspendCommand : IExternalCommand
 
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
     {
-        ConnectorApplication.Engine.SuspendCommand();
+        Engine.SuspendCommand();
 
         return Result.Succeeded;
     }
