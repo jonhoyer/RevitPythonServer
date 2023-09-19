@@ -13,7 +13,7 @@ using IronPython.Runtime.Operations;
 
 namespace PyCharmConnector;
 
-public class Engine
+public static class Engine
 {
     static bool Initialized = false;
     
@@ -126,6 +126,10 @@ public class Engine
         ExecuteCompiledScript("PyCharmConnector.Scripts.connect.py");
 
         LoadAssemblies();
+        foreach (var file in new DirectoryInfo(@$"{UserFolder}\OneDrive\repos\RevitAPI\.cert\bin").GetFiles("*.dll"))
+        {
+            PythonEngine.Runtime.LoadAssembly(Assembly.Load(System.IO.File.ReadAllBytes(file.FullName)));
+        }
         
         if (!Initialized)
         {
@@ -163,6 +167,9 @@ public class Engine
 
     public static void LoadAssemblies()
     {
+        // Debug 
+        return;
+        
         foreach (var file in new DirectoryInfo(@$"{UserFolder}\OneDrive\repos\RevitAPI\.cert\bin").GetFiles("*.dll"))
         {
             if (file.Name != "PyCharmConnector.dll")
