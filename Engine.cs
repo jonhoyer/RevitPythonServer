@@ -25,7 +25,7 @@ public static class Engine
     static ScriptScope Scope;
     static UIApplication UIApplication;
 
-    private static Dictionary<string, DateTime> Assemblies;
+    private static Dictionary<string, (DateTime time, Assembly assembly)> Assemblies = new();
     
     public static void ExecuteScript(string path)
     {
@@ -54,7 +54,6 @@ public static class Engine
             return;
         }
 
-        Assemblies = new();
         UIApplication = uiapp;
 
         // create engine
@@ -116,7 +115,6 @@ public static class Engine
     
     public static void SuspendCommand()
     {
-        LoadAssemblies();
         SetupVariables();
         ExecuteScript(@$"{ProjFolder}\suspend.py");
     }
@@ -126,9 +124,9 @@ public static class Engine
         ExecuteCompiledScript("PyCharmConnector.Scripts.connect.py");
 
         LoadAssemblies();
-        foreach (var file in new DirectoryInfo(@$"{UserFolder}\OneDrive\repos\RevitAPI\.cert\bin").GetFiles("*.dll"))
+        foreach (var tuple in Assemblies.Values)
         {
-            PythonEngine.Runtime.LoadAssembly(Assembly.Load(System.IO.File.ReadAllBytes(file.FullName)));
+            PythonEngine.Runtime.LoadAssembly(tuple.assembly);
         }
         
         if (!Initialized)
@@ -167,21 +165,21 @@ public static class Engine
 
     public static void LoadAssemblies()
     {
-        // Debug 
-        return;
-        
         foreach (var file in new DirectoryInfo(@$"{UserFolder}\OneDrive\repos\RevitAPI\.cert\bin").GetFiles("*.dll"))
         {
             if (file.Name != "PyCharmConnector.dll")
             {
-                if (!Assemblies.ContainsKey(file.FullName) || !(file.LastWriteTime == Assemblies[file.FullName]))
+                if (!Assemblies.ContainsKey(file.FullName) || !(file.LastWriteTime == Assemblies[file.FullName].time))
                 {
-                    PythonEngine.Runtime.LoadAssembly(Assembly.Load(System.IO.File.ReadAllBytes(file.FullName)));
-                    Assemblies[file.FullName] = file.LastWriteTime;
+                    Assemblies[file.FullName] = (file.LastWriteTime, Assembly.Load(System.IO.File.ReadAllBytes(file.FullName)));
                 }
             }
         }
     }
     
     // TODO: Try Engine in a different thread
+    // TODO: Implement CommandRun Routine
+    // TODO: Implement correct exception handling
+    // TODO: Implement conditional breakpoints
+    // TODO: Implement function reimport
 }
