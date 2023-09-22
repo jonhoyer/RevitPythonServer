@@ -43,22 +43,25 @@ public static class Python
             PythonEngine.Initialize();
         }
         
-        using (Py.GIL())
+        using (var scope = Py.CreateScope("main"))
         {
-            dynamic sys = Py.Import("sys");
-            sys.path.append(_pathToProject);
-            dynamic connect = Py.Import("connect");
-        
-            connect.connect_func(uiapp);
+            scope.Set("uiapp", uiapp);
+            string contents = File.ReadAllText($@"{_pathToProject}\connect.py");
+            scope.Exec(contents);
+            
+            // dynamic sys = scope.Import("sys");
+            // sys.path.append(_pathToProject);
+            // dynamic connect = scope.Import("connect");
+            // connect.connect_func();
         }
     }
     
     public static void SuspendCommand()
     {
+        // PythonEngine.Compile("",$@"{}\suspend.py",RunFlagType.File);}
     }
 
     public static void TerminateCommand()
     {
-        // PythonEngine.Shutdown();
     }
 }
