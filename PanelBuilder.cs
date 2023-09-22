@@ -2,6 +2,7 @@
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using PyCharmConnector.Commands;
+using Python.Runtime;
 
 namespace PyCharmConnector;
 
@@ -11,7 +12,7 @@ public static class PanelBuilder
 
     internal static void BuildRibbonPanel(UIControlledApplication application)
     {
-        var cmdAssembly = typeof(Engine).Assembly;
+        var cmdAssembly = typeof(Python).Assembly;
 
         RibbonPanel ribbonPanel = application.CreateRibbonPanel(APP_NAME);
 

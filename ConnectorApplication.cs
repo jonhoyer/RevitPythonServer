@@ -76,21 +76,20 @@ public class ConnectorApplication : IExternalApplication
     
     public static void OnPortSuspended(object sender, PortMonitorEventArgs e)
     {
-        // PostCommand(Commands.SuspendCommand.CommandId);
+        PostCommand(Commands.SuspendCommand.CommandId);
         // PassWindowControl(e.WindowHandle);
     }
 
     public static void OnPortConnected(object sender, PortMonitorEventArgs _)
     {
-        // Engine.TryInitializeEngine(UIControlledApplication, UIApplication, Monitor);
-        // PostCommand(Commands.ConnectCommand.CommandId);
-        // PassWindowControl(WindowHandle);
-
-        Python.Main(UIApplication);
+        Python.InitializeEngine(UIApplication);
+        PostCommand(Commands.ConnectCommand.CommandId);
+        PassWindowControl(WindowHandle);
     }
 
     public static void OnPortDisconnected(object sender, PortMonitorEventArgs _)
     {
+        Python.TerminateCommand();
         // PostCommand(Commands.DisconnectCommand.CommandId);
         // PassWindowControl(WindowHandle);
     }

@@ -7,38 +7,58 @@ using Python.Runtime;
 namespace PyCharmConnector;
 
 public static class Python
-{ 
-    public static void Main(UIApplication uiapp)
+{
+    private static string _userFolder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    private static string _pathToPython = @$"{_userFolder}\AppData\Local\Programs\Python\Python311";
+    private static string _pathToPydevd = @$"{_userFolder}\OneDrive\repos\PyCharmConnector\pydevd-pycharm";
+    private static string _pathToProject = @$"{_userFolder}\OneDrive\repos\pythonProject";
+    
+    private static dynamic _importlib;
+    
+    public static void InitializeEngine(UIApplication uiapp)
     {
-        // Setup all paths before initializing Python engine
-        string userFolder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        string pathToPython = @$"{userFolder}\AppData\Local\Programs\Python\Python311";
-        string pathToProject = @$"{userFolder}\OneDrive\repos\pythonProject";
-
         Environment.SetEnvironmentVariable(
             "PATH", 
-            $"{pathToPython};{Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.Machine)}", 
+            $"{_pathToPython};{Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.Machine)}", 
             EnvironmentVariableTarget.Process);
         Environment.SetEnvironmentVariable(
             "PYTHONHOME", 
-            pathToPython, 
+            _pathToPython, 
             EnvironmentVariableTarget.Process);
         Environment.SetEnvironmentVariable(
             "PYTHONPATH", 
-            $"{pathToProject};{Path.Combine(pathToPython, "Lib")};{Path.Combine(pathToPython, "DLLs")}",
+            $"{_pathToPython};{Path.Combine(_pathToPython, "Lib")};{Path.Combine(_pathToPython, "DLLs")}",
             EnvironmentVariableTarget.Process);
+    }
+    
+    // -----------------------------------------------------------------------------------------
+    // Postable command methods
+    // -----------------------------------------------------------------------------------------
+    
+    public static void ConnectCommand(UIApplication uiapp)
+    {
+        if (!PythonEngine.IsInitialized)
+        {
+            Runtime.PythonDLL = "python311.dll";
+            PythonEngine.Initialize();
+        }
         
-        Runtime.PythonDLL = "python311.dll";
-        
-        PythonEngine.Initialize();
         using (Py.GIL())
         {
             dynamic sys = Py.Import("sys");
-            sys.path.append(pathToProject);
-
+            sys.path.append(_pathToProject);
             dynamic connect = Py.Import("connect");
+        
             connect.connect_func(uiapp);
         }
-        PythonEngine.Shutdown();
+    }
+    
+    public static void SuspendCommand()
+    {
+    }
+
+    public static void TerminateCommand()
+    {
+        // PythonEngine.Shutdown();
     }
 }
