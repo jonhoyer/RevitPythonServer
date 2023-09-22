@@ -45,14 +45,14 @@ public static class Python
         
         using (var scope = Py.CreateScope("main"))
         {
-            scope.Set("uiapp", uiapp);
-            string contents = File.ReadAllText($@"{_pathToProject}\connect.py");
-            scope.Exec(contents);
+            dynamic sys = scope.Import("sys");
+            sys.path.append(_pathToProject);
             
-            // dynamic sys = scope.Import("sys");
-            // sys.path.append(_pathToProject);
-            // dynamic connect = scope.Import("connect");
-            // connect.connect_func();
+            scope.Set("uiapp", uiapp);
+
+            string file = $@"{_pathToProject}\connect.py";
+            PyObject p = PythonEngine.Compile(File.ReadAllText(file),file,RunFlagType.File);
+            var obj = scope.Execute(p);
         }
     }
     
