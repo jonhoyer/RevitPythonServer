@@ -1,11 +1,14 @@
 {
   "version": 2,
-  "dgSpecHash": "0poRpAns/CfqHXO59a8ZgjzLWgIrFZjnDwdMx06Rerq7qg3UWKhhOGR5I8n6qN8LF5OVFs1Ls1ZUgeS/ShfnTA==",
+  "dgSpecHash": "z4sd+7H3sHN/3pIeHp6bTX87TUXR+2NqIZCGAzEo3JvVkYLZo7kD3yUncmyF3EpVM2StBXTQ3uvaOPN1rsjX8A==",
   "success": true,
   "projectFilePath": "C:\\Users\\jonho\\OneDrive\\repos\\PyCharmConnector\\PyCharmConnector.csproj",
   "expectedPackageFiles": [
+    "C:\\Users\\jonho\\.nuget\\packages\\microsoft.csharp\\4.7.0\\microsoft.csharp.4.7.0.nupkg.sha512",
     "C:\\Users\\jonho\\.nuget\\packages\\microsoft.netframework.referenceassemblies\\1.0.3\\microsoft.netframework.referenceassemblies.1.0.3.nupkg.sha512",
-    "C:\\Users\\jonho\\.nuget\\packages\\microsoft.netframework.referenceassemblies.net48\\1.0.3\\microsoft.netframework.referenceassemblies.net48.1.0.3.nupkg.sha512"
+    "C:\\Users\\jonho\\.nuget\\packages\\microsoft.netframework.referenceassemblies.net48\\1.0.3\\microsoft.netframework.referenceassemblies.net48.1.0.3.nupkg.sha512",
+    "C:\\Users\\jonho\\.nuget\\packages\\pythonnet\\3.1.0-preview2023-09-17\\pythonnet.3.1.0-preview2023-09-17.nupkg.sha512",
+    "C:\\Users\\jonho\\.nuget\\packages\\system.reflection.emit\\4.3.0\\system.reflection.emit.4.3.0.nupkg.sha512"
   ],
   "logs": []
 }

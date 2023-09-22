@@ -43,6 +43,10 @@
               "target": "Package",
               "version": "[1.0.3, )",
               "autoReferenced": true
+            },
+            "pythonnet": {
+              "target": "Package",
+              "version": "[3.1.0-preview2023-09-17, )"
             }
           },
           "runtimeIdentifierGraphPath": "C:\\Users\\jonho\\.dotnet\\sdk\\7.0.306\\RuntimeIdentifierGraph.json"

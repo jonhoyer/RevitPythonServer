@@ -51,3 +51,4 @@ C:\Users\jonho\OneDrive\repos\PyCharmConnector\obj\Debug\net48\PyCharmConnector.
 C:\Users\jonho\OneDrive\repos\PyCharmConnector\obj\Debug\net48\PyCharmConnector.csproj.CopyComplete
 C:\Users\jonho\OneDrive\repos\PyCharmConnector\obj\Debug\net48\PyCharmConnector.dll
 C:\Users\jonho\OneDrive\repos\PyCharmConnector\obj\Debug\net48\PyCharmConnector.pdb
+C:\Users\jonho\OneDrive\repos\PyCharmConnector\bin\Debug\net48\Python.Runtime.dll
