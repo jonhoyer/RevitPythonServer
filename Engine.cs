@@ -16,7 +16,7 @@ namespace PyCharmConnector;
 public static class Engine
 {
     static bool Initialized = false;
-    
+
     static string UserFolder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     static string RepoFolder = @$"{UserFolder}\OneDrive\repos";
     static string ProjFolder = @$"{RepoFolder}\PythonInsideRevit";

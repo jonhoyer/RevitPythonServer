@@ -86,7 +86,7 @@ public class ConnectorApplication : IExternalApplication
         // PostCommand(Commands.ConnectCommand.CommandId);
         // PassWindowControl(WindowHandle);
 
-        Python.Main(new[] { "null" });
+        Python.Main(UIApplication);
     }
 
     public static void OnPortDisconnected(object sender, PortMonitorEventArgs _)
