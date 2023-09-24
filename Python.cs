@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using Autodesk.Revit.UI;
 using Python.Runtime;
@@ -13,7 +14,7 @@ public static class Python
     private static string _pathToPydevd = @$"{_userFolder}\OneDrive\repos\PyCharmConnector\pydevd-pycharm";
     private static string _pathToProject = @$"{_userFolder}\OneDrive\repos\pythonProject";
     
-    private static dynamic _importlib;
+    private static PyModule _scope;
     
     public static void InitializeEngine(UIApplication uiapp)
     {
@@ -30,6 +31,32 @@ public static class Python
             $"{_pathToPython};{Path.Combine(_pathToPython, "Lib")};{Path.Combine(_pathToPython, "DLLs")}",
             EnvironmentVariableTarget.Process);
     }
+
+    public static PyObject ExecuteScript(string file)
+    {
+        PyObject p = PythonEngine.Compile(File.ReadAllText(file), file, RunFlagType.File);
+        try
+        {
+            return _scope.Execute(p);
+        }
+        catch (Exception e)
+        {
+            Debug.WriteLine(e);
+            return null;
+        }
+    }
+    
+    public static void ExecScript(string file)
+    {
+        try
+        {
+            var obj = _scope.Exec(File.ReadAllText(file));
+        }
+        catch (Exception e)
+        {
+            Debug.WriteLine(e);
+        }
+    }
     
     // -----------------------------------------------------------------------------------------
     // Postable command methods
@@ -42,26 +69,35 @@ public static class Python
             Runtime.PythonDLL = "python311.dll";
             PythonEngine.Initialize();
         }
-        
-        using (var scope = Py.CreateScope("main"))
-        {
-            dynamic sys = scope.Import("sys");
-            sys.path.append(_pathToProject);
-            
-            scope.Set("uiapp", uiapp);
 
-            string file = $@"{_pathToProject}\connect.py";
-            PyObject p = PythonEngine.Compile(File.ReadAllText(file),file,RunFlagType.File);
-            var obj = scope.Execute(p);
+        _scope = Py.CreateScope("script");
+        _scope.Set("uiapp", uiapp);
+        
+        dynamic sys = _scope.Import("sys");
+        sys.path.append(_pathToProject);
+        sys.path.append(_pathToPydevd);
+
+        dynamic connect = _scope.Import("connect");
+        connect.Set("uiapp", uiapp);
+        try
+        {
+            connect.connect_func();
         }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+        }
+
+        // ExecuteScript($@"{_pathToProject}\connect.py");
     }
     
     public static void SuspendCommand()
     {
-        // PythonEngine.Compile("",$@"{}\suspend.py",RunFlagType.File);}
+        ExecuteScript($@"{_pathToProject}\suspend.py");
     }
 
     public static void TerminateCommand()
     {
+        _scope.Dispose();
     }
 }

@@ -320,26 +320,26 @@ class ReaderThread(PyDBDaemonThread):
                         pydev_log.debug('Received command: %s %s\n' % (ID_TO_MEANING.get(str(cmd_id), '???'), command,))
 
                         # jonas edit: Preprocess CMD_THREAD_SUSPEND command
-                        from main import __ready__, __monitor__, __handle__
+                        # from main import __ready__, __monitor__, __handle__
 
-                        if ID_TO_MEANING.get(str(cmd_id)) == 'CMD_THREAD_SUSPEND':
-                            try:
-                                if __ready__:
-                                    # run suspend before processing the command to be able to catch break points on suspend
-                                    # maybe simulate breakpoint on suspend end and not do default command processing at all
-                                    # __monitor__.InvokePortPreSuspended(__handle__)
-                                    self.process_command(cmd_id, int(args[1]), args[2])
-                                    __monitor__.InvokePortSuspended(__handle__)
-                                else:
-                                    sys.stderr.write("Can't suspend process because the debugger is not yet connected!\n")
-                            except:
-                                pass
-                                # traceback.print_exc()
-                        else:
-                            self.process_command(cmd_id, int(args[1]), args[2])
+                        # if ID_TO_MEANING.get(str(cmd_id)) == 'CMD_THREAD_SUSPEND':
+                        #     try:
+                        #         if __ready__:
+                        #             # run suspend before processing the command to be able to catch break points on suspend
+                        #             # maybe simulate breakpoint on suspend end and not do default command processing at all
+                        #             # __monitor__.InvokePortPreSuspended(__handle__)
+                        #             self.process_command(cmd_id, int(args[1]), args[2])
+                        #             __monitor__.InvokePortSuspended(__handle__)
+                        #         else:
+                        #             sys.stderr.write("Can't suspend process because the debugger is not yet connected!\n")
+                        #     except:
+                        #         pass
+                        #         # traceback.print_exc()
+                        # else:
+                        #     self.process_command(cmd_id, int(args[1]), args[2])
 
                         # default implementation
-                        # self.process_command(cmd_id, int(args[1]), args[2])
+                        self.process_command(cmd_id, int(args[1]), args[2])
                         # jonas edit end
 
                     except:
