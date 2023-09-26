@@ -1,5 +1,6 @@
 import pydevd_pycharm
-from suspend import suspend
+
+from Autodesk.Revit.DB import Transaction
 
 
 def connect_func():
@@ -10,13 +11,10 @@ def connect_func():
         stderrToServer=True,
         suspend=True,
     )
-    exec_loop()
 
+    doc = uiapp.ActiveUIDocument.Document
+    t = Transaction(doc, "T")
 
-def exec_loop():
-    idx = 0
-    while ++idx < 5:
-        try:
-            suspend()
-        except Exception as e:
-            print(e)
+    t.Start()
+
+    t.Commit()

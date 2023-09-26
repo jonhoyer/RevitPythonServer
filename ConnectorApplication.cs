@@ -4,6 +4,7 @@ using Autodesk.Revit.UI;
 using Autodesk.Windows;
 using System;
 using System.Diagnostics;
+using Python.Runtime;
 
 namespace PyCharmConnector;
 
@@ -76,20 +77,20 @@ public class ConnectorApplication : IExternalApplication
     
     public static void OnPortSuspended(object sender, PortMonitorEventArgs e)
     {
-        PostCommand(Commands.SuspendCommand.CommandId);
+        // PostCommand(Commands.SuspendCommand.CommandId);
         // PassWindowControl(e.WindowHandle);
     }
 
     public static void OnPortConnected(object sender, PortMonitorEventArgs _)
     {
         Python.InitializeEngine(UIApplication);
-        PostCommand(Commands.ConnectCommand.CommandId);
+        // PostCommand(Commands.ConnectCommand.CommandId);
+        Python.ConnectCommand(UIApplication);
         PassWindowControl(WindowHandle);
     }
 
     public static void OnPortDisconnected(object sender, PortMonitorEventArgs _)
     {
-        Python.TerminateCommand();
         // PostCommand(Commands.DisconnectCommand.CommandId);
         // PassWindowControl(WindowHandle);
     }
