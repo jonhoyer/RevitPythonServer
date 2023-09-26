@@ -4,12 +4,16 @@ using Autodesk.Revit.UI;
 using Autodesk.Windows;
 using System;
 using System.Diagnostics;
+using System.Threading;
+using Autodesk.Revit.DB;
 using Python.Runtime;
 
 namespace PyCharmConnector;
 
 public class ConnectorApplication : IExternalApplication
 {
+    public static Thread SecondThread;
+    
     static PortMonitor Monitor = new PortMonitor(9001);
     
     static UIControlledApplication UIControlledApplication;
@@ -83,10 +87,31 @@ public class ConnectorApplication : IExternalApplication
 
     public static void OnPortConnected(object sender, PortMonitorEventArgs _)
     {
-        Python.InitializeEngine(UIApplication);
-        // PostCommand(Commands.ConnectCommand.CommandId);
-        Python.ConnectCommand(UIApplication);
+        SecondThread = new Thread(ThreadMethod);
+        // Python.InitializeEngine(UIApplication);
+        PostCommand(Commands.ConnectCommand.CommandId);
+        // Python.ConnectCommand(UIApplication);
         PassWindowControl(WindowHandle);
+    }
+
+    public static void ThreadMethod()
+    {
+        var doc = UIApplication.ActiveUIDocument?.Document;
+
+        if (doc != null)
+        {
+            using var trans = new Transaction(doc, "Transaction");
+            {
+                trans.Start();
+
+                doc.Delete(new FilteredElementCollector(doc)
+                    .WhereElementIsNotElementType()
+                    .OfClass(typeof(Wall))
+                    .ToElementIds());
+
+                trans.Commit();
+            } 
+        }
     }
 
     public static void OnPortDisconnected(object sender, PortMonitorEventArgs _)

@@ -12,8 +12,10 @@ public class ConnectCommand : IExternalCommand
 
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
     {
-        Python.ConnectCommand(commandData.Application);
+        // Python.ConnectCommand(commandData.Application);
 
+        ConnectorApplication.SecondThread.Start();
+        
         return Result.Succeeded;
     }
 }
