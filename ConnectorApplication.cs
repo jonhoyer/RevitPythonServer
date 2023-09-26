@@ -12,11 +12,7 @@ namespace PyCharmConnector;
 
 public class ConnectorApplication : IExternalApplication
 {
-    public static bool KeepThreadAlive = true;
-    
-    public static event EventHandler SuspendEvent;
-    
-    public static Thread SecondThread;
+    public static Python Enviroment;
     
     static PortMonitor Monitor = new PortMonitor(9001);
     
@@ -34,12 +30,8 @@ public class ConnectorApplication : IExternalApplication
         
         ControlledApplication.ApplicationInitialized += OnApplicationInitialized;
         
-        Monitor.PortSuspended += OnPortSuspended;
         Monitor.PortConnected += OnPortConnected;
         Monitor.PortDisconnected += OnPortDisconnected;
-
-        SecondThread = new Thread(ThreadMethod);
-        SecondThread.Start();
         
         PanelBuilder.BuildRibbonPanel(app);
 
@@ -52,7 +44,6 @@ public class ConnectorApplication : IExternalApplication
         
         ControlledApplication.ApplicationInitialized -= OnApplicationInitialized;
         
-        Monitor.PortConnected -= OnPortSuspended;
         Monitor.PortConnected -= OnPortConnected;
         Monitor.PortDisconnected -= OnPortDisconnected;
         
@@ -101,48 +92,8 @@ public class ConnectorApplication : IExternalApplication
         PassWindowControl(WindowHandle);
     }
 
-    public static void ThreadMethod()
-    {
-        ConnectorApplication.SuspendEvent += EventHandler;
-
-        while (KeepThreadAlive)
-        {
-            Thread.Sleep(1000);
-        }
-        
-        ConnectorApplication.SuspendEvent -= EventHandler;
-    }
-
-    public static void InvokeSuspendEvent()
-    {
-        SuspendEvent?.Invoke(typeof(ConnectorApplication), EventArgs.Empty);
-    }
-
-    public static void EventHandler(object sender, EventArgs e)
-    {
-        TransactionMethod();
-    }
-    
-    public static void TransactionMethod()
-    {
-        var doc = UIApplication.ActiveUIDocument.Document;
-
-        using var trans = new Transaction(doc, "Transaction");
-        {
-            trans.Start();
-
-            doc.Delete(new FilteredElementCollector(doc)
-                .WhereElementIsNotElementType()
-                .OfClass(typeof(Wall))
-                .ToElementIds());
-
-            trans.Commit();
-        } 
-    }
-    
     public static void OnPortDisconnected(object sender, PortMonitorEventArgs _)
     {
-        KeepThreadAlive = false;
         // PostCommand(Commands.DisconnectCommand.CommandId);
         // PassWindowControl(WindowHandle);
     }
@@ -152,6 +103,8 @@ public class ConnectorApplication : IExternalApplication
         UIApplication = new UIApplication(sender as Application);
         WindowHandle = UIApplication.MainWindowHandle;
         Monitor.StartMonitoring();
+
+        Enviroment = new Python(UIApplication);
     }
 
     public static void OnUIElementActivated(object sender, UIElementActivatedEventArgs e)

@@ -5,15 +5,22 @@ using Python.Runtime;
 
 namespace PyCharmConnector;
 
-public static class Python
+public class Python
 {
+    public event EventHandler ConnectEvent;
+    public event EventHandler SuspendEvent;
+    
     private static string _userFolder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     private static string _pathToPython = @$"{_userFolder}\AppData\Local\Programs\Python\Python311";
     private static string _pathToPydevd = @$"{_userFolder}\OneDrive\repos\PyCharmConnector\pydevd-pycharm";
     private static string _pathToProject = @$"{_userFolder}\OneDrive\repos\PyCharmConnector\pythonProject";
     
-    public static void InitializeEngine(UIApplication uiapp)
+    private UIApplication UIApplication;
+    
+    public Python(UIApplication uiapp)
     {
+        UIApplication = uiapp;
+        
         Environment.SetEnvironmentVariable(
             "PATH", 
             $"{_pathToPython};{Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.Machine)}", 
@@ -26,20 +33,47 @@ public static class Python
             "PYTHONPATH", 
             $"{_pathToPython};{Path.Combine(_pathToPython, "Lib")};{Path.Combine(_pathToPython, "DLLs")}",
             EnvironmentVariableTarget.Process);
-    }
-    
-    // -----------------------------------------------------------------------------------------
-    // Postable command methods
-    // -----------------------------------------------------------------------------------------
-    
-    public static void ConnectCommand(UIApplication uiapp)
-    {
+        
         if (!PythonEngine.IsInitialized)
         {
             Runtime.PythonDLL = "python311.dll";
             PythonEngine.Initialize();
+            PythonEngine.BeginAllowThreads();
         }
+    }
 
+    public void InvokeConnectEvent()
+    {
+        try
+        {
+            using (Py.GIL())
+            {
+                ConnectEvent?.Invoke(UIApplication, EventArgs.Empty);
+            }
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+        }
+    }
+    
+    public void InvokeSuspendEvent()
+    {
+        try
+        {
+            using (Py.GIL())
+            {
+                SuspendEvent?.Invoke(UIApplication, EventArgs.Empty);
+            }
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+        }
+    }
+
+    public void ConnectCommand(UIApplication uiApplication)
+    {
         using (Py.GIL())
         {
             dynamic sys = Py.Import("sys");
@@ -47,7 +81,7 @@ public static class Python
             sys.path.append(_pathToPydevd);
 
             dynamic connect = Py.Import("connect");
-            connect.Set("uiapp", uiapp);
+            connect.Set("python", this);
             try
             {
                 connect.connect_func();
@@ -57,15 +91,5 @@ public static class Python
                 Console.WriteLine(e);
             }
         }
-
-        // ExecuteScript($@"{_pathToProject}\connect.py");
-    }
-    
-    public static void SuspendCommand()
-    {
-    }
-
-    public static void TerminateCommand()
-    {
     }
 }

@@ -12,7 +12,7 @@ public class SuspendCommand : IExternalCommand
 
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
     {
-        Python.SuspendCommand();
+        ConnectorApplication.Enviroment.InvokeSuspendEvent();
 
         return Result.Succeeded;
     }

@@ -19,7 +19,6 @@
     <None Remove="Commands\Resources\stubs_16.png" />
     <None Remove="Commands\Resources\stubs_32.png" />
     <Compile Remove="Engine.cs" />
-    <None Include="Engine.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -14,12 +14,10 @@ public class ConnectCommand : IExternalCommand
 
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
     {
-        Debug.WriteLine(ConnectorApplication.SecondThread.IsAlive);
-        
         // Python.ConnectCommand(commandData.Application);
         // ConnectorApplication.SecondThread.Start();
-
-        ConnectorApplication.InvokeSuspendEvent();
+        ConnectorApplication.Enviroment.ConnectCommand(commandData.Application);
+        ConnectorApplication.Enviroment.InvokeConnectEvent();
         
         return Result.Succeeded;
     }
