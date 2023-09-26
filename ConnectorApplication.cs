@@ -12,6 +12,10 @@ namespace PyCharmConnector;
 
 public class ConnectorApplication : IExternalApplication
 {
+    public static bool KeepThreadAlive = true;
+    
+    public static event EventHandler SuspendEvent;
+    
     public static Thread SecondThread;
     
     static PortMonitor Monitor = new PortMonitor(9001);
@@ -34,6 +38,9 @@ public class ConnectorApplication : IExternalApplication
         Monitor.PortConnected += OnPortConnected;
         Monitor.PortDisconnected += OnPortDisconnected;
 
+        SecondThread = new Thread(ThreadMethod);
+        SecondThread.Start();
+        
         PanelBuilder.BuildRibbonPanel(app);
 
         return Result.Succeeded;
@@ -48,7 +55,7 @@ public class ConnectorApplication : IExternalApplication
         Monitor.PortConnected -= OnPortSuspended;
         Monitor.PortConnected -= OnPortConnected;
         Monitor.PortDisconnected -= OnPortDisconnected;
-
+        
         Monitor.StopMonitoring();
 
         return Result.Succeeded;
@@ -87,7 +94,7 @@ public class ConnectorApplication : IExternalApplication
 
     public static void OnPortConnected(object sender, PortMonitorEventArgs _)
     {
-        SecondThread = new Thread(ThreadMethod);
+        // SecondThread = new Thread(ThreadMethod);
         // Python.InitializeEngine(UIApplication);
         PostCommand(Commands.ConnectCommand.CommandId);
         // Python.ConnectCommand(UIApplication);
@@ -96,26 +103,46 @@ public class ConnectorApplication : IExternalApplication
 
     public static void ThreadMethod()
     {
-        var doc = UIApplication.ActiveUIDocument?.Document;
+        ConnectorApplication.SuspendEvent += EventHandler;
 
-        if (doc != null)
+        while (KeepThreadAlive)
         {
-            using var trans = new Transaction(doc, "Transaction");
-            {
-                trans.Start();
-
-                doc.Delete(new FilteredElementCollector(doc)
-                    .WhereElementIsNotElementType()
-                    .OfClass(typeof(Wall))
-                    .ToElementIds());
-
-                trans.Commit();
-            } 
+            Thread.Sleep(1000);
         }
+        
+        ConnectorApplication.SuspendEvent -= EventHandler;
     }
 
+    public static void InvokeSuspendEvent()
+    {
+        SuspendEvent?.Invoke(typeof(ConnectorApplication), EventArgs.Empty);
+    }
+
+    public static void EventHandler(object sender, EventArgs e)
+    {
+        TransactionMethod();
+    }
+    
+    public static void TransactionMethod()
+    {
+        var doc = UIApplication.ActiveUIDocument.Document;
+
+        using var trans = new Transaction(doc, "Transaction");
+        {
+            trans.Start();
+
+            doc.Delete(new FilteredElementCollector(doc)
+                .WhereElementIsNotElementType()
+                .OfClass(typeof(Wall))
+                .ToElementIds());
+
+            trans.Commit();
+        } 
+    }
+    
     public static void OnPortDisconnected(object sender, PortMonitorEventArgs _)
     {
+        KeepThreadAlive = false;
         // PostCommand(Commands.DisconnectCommand.CommandId);
         // PassWindowControl(WindowHandle);
     }

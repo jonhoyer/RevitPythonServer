@@ -1,4 +1,6 @@
-﻿using Autodesk.Revit.Attributes;
+﻿using System;
+using System.Diagnostics;
+using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 
@@ -12,9 +14,12 @@ public class ConnectCommand : IExternalCommand
 
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
     {
+        Debug.WriteLine(ConnectorApplication.SecondThread.IsAlive);
+        
         // Python.ConnectCommand(commandData.Application);
+        // ConnectorApplication.SecondThread.Start();
 
-        ConnectorApplication.SecondThread.Start();
+        ConnectorApplication.InvokeSuspendEvent();
         
         return Result.Succeeded;
     }
