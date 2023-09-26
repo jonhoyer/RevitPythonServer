@@ -322,10 +322,16 @@ class ReaderThread(PyDBDaemonThread):
                         # jonas edit: Preprocess CMD_THREAD_SUSPEND command
                         # from main import __ready__, __monitor__, __handle__
 
-                        sys.stderr.write(ID_TO_MEANING.get(str(cmd_id)) + "\n")
+                        # this line causes the infinite loop
+                        # sys.stderr.write(ID_TO_MEANING.get(str(cmd_id)) + "\n")
 
                         if ID_TO_MEANING.get(str(cmd_id)) == 'CMD_THREAD_SUSPEND':
-                            pass
+                            sys.stderr.write(ID_TO_MEANING.get(str(cmd_id)) + "\n")
+                        else:
+                            self.process_command(cmd_id, int(args[1]), args[2])
+
+                        # if ID_TO_MEANING.get(str(cmd_id)) == 'CMD_THREAD_SUSPEND':
+                        #     sys.stderr.write(ID_TO_MEANING.get(str(cmd_id)) + "\n")
                         #     try:
                         #         if __ready__:
                         #             # run suspend before processing the command to be able to catch break points on suspend
@@ -338,8 +344,8 @@ class ReaderThread(PyDBDaemonThread):
                         #     except:
                         #         pass
                         #         # traceback.print_exc()
-                        else:
-                            self.process_command(cmd_id, int(args[1]), args[2])
+                        # else:
+                        #     self.process_command(cmd_id, int(args[1]), args[2])
 
                         # default implementation
                         # self.process_command(cmd_id, int(args[1]), args[2])
