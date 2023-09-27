@@ -1,37 +1,37 @@
 using System;
 using System.IO;
 using Autodesk.Revit.UI;
+using PyCharmConnector.Commands;
 using Python.Runtime;
+// ReSharper disable EventNeverSubscribedTo.Global
+// ReSharper disable UnusedMember.Global
 
 namespace PyCharmConnector;
 
 public class Python
 {
+    private static readonly string UserFolder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    private static readonly string PathToPython = @$"{UserFolder}\AppData\Local\Programs\Python\Python311";
+    private static readonly string PathToPydevd = @$"{UserFolder}\OneDrive\repos\PyCharmConnector\pydevd-pycharm";
+    private static readonly string PathToProject = @$"{UserFolder}\OneDrive\repos\PyCharmConnector\pythonProject";
+    
     public event EventHandler ConnectEvent;
     public event EventHandler SuspendEvent;
+    public event EventHandler TerminateEvent;
     
-    private static string _userFolder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-    private static string _pathToPython = @$"{_userFolder}\AppData\Local\Programs\Python\Python311";
-    private static string _pathToPydevd = @$"{_userFolder}\OneDrive\repos\PyCharmConnector\pydevd-pycharm";
-    private static string _pathToProject = @$"{_userFolder}\OneDrive\repos\PyCharmConnector\pythonProject";
-    
-    private UIApplication UIApplication;
-    
-    public Python(UIApplication uiapp)
+    public Python()
     {
-        UIApplication = uiapp;
-        
         Environment.SetEnvironmentVariable(
             "PATH", 
-            $"{_pathToPython};{Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.Machine)}", 
+            $"{PathToPython};{Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.Machine)}", 
             EnvironmentVariableTarget.Process);
         Environment.SetEnvironmentVariable(
             "PYTHONHOME", 
-            _pathToPython, 
+            PathToPython, 
             EnvironmentVariableTarget.Process);
         Environment.SetEnvironmentVariable(
             "PYTHONPATH", 
-            $"{_pathToPython};{Path.Combine(_pathToPython, "Lib")};{Path.Combine(_pathToPython, "DLLs")}",
+            $"{PathToPython};{Path.Combine(PathToPython, "Lib")};{Path.Combine(PathToPython, "DLLs")}",
             EnvironmentVariableTarget.Process);
         
         if (!PythonEngine.IsInitialized)
@@ -42,54 +42,32 @@ public class Python
         }
     }
 
-    public void InvokeConnectEvent()
+    public void InvokeConnectEvent(UIApplication uiApp)
     {
-        try
-        {
-            using (Py.GIL())
-            {
-                ConnectEvent?.Invoke(UIApplication, EventArgs.Empty);
-            }
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine(e);
-        }
+        dynamic sys = Py.Import("sys");
+        sys.path.append(PathToProject);
+        sys.path.append(PathToPydevd);
+
+        dynamic init = Py.Import("init");
+        init.Set("python", this);
+        init.Set("uiapp", uiApp);
+        init.settrace();
+        
+        ConnectEvent?.Invoke(uiApp, EventArgs.Empty);
     }
     
-    public void InvokeSuspendEvent()
+    public void InvokeSuspendEvent(UIApplication uiApp)
     {
-        try
-        {
-            using (Py.GIL())
-            {
-                SuspendEvent?.Invoke(UIApplication, EventArgs.Empty);
-            }
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine(e);
-        }
+        SuspendEvent?.Invoke(uiApp, EventArgs.Empty);
     }
-
-    public void ConnectCommand(UIApplication uiApplication)
+    
+    public void InvokeTerminateEvent(UIApplication uiApp)
     {
-        using (Py.GIL())
-        {
-            dynamic sys = Py.Import("sys");
-            sys.path.append(_pathToProject);
-            sys.path.append(_pathToPydevd);
-
-            dynamic connect = Py.Import("connect");
-            connect.Set("python", this);
-            try
-            {
-                connect.connect_func();
-            }
-            catch (Exception e)
-            {
-                Console.WriteLine(e);
-            }
-        }
+        TerminateEvent?.Invoke(uiApp, EventArgs.Empty);
+    }
+    
+    public void PostSuspendCommand()
+    {
+        CommandInvoker.PostCommand(SuspendCommand.CommandId);
     }
 }

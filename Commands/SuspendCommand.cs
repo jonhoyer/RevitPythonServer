@@ -1,6 +1,8 @@
-﻿using Autodesk.Revit.Attributes;
+﻿using System;
+using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
+using Python.Runtime;
 
 namespace PyCharmConnector.Commands;
 
@@ -8,11 +10,21 @@ namespace PyCharmConnector.Commands;
 [Transaction(TransactionMode.Manual)]
 public class SuspendCommand : IExternalCommand
 {
-    public static RevitCommandId CommandId = RevitCommandId.LookupCommandId("CustomCtrl_%CustomCtrl_%Add-Ins%PyCharm%SuspendButton");
+    public static readonly RevitCommandId CommandId = RevitCommandId.LookupCommandId("CustomCtrl_%CustomCtrl_%Add-Ins%PyCharm%SuspendButton");
 
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
     {
-        ConnectorApplication.Enviroment.InvokeSuspendEvent();
+        using (Py.GIL())
+        {
+            try
+            {
+                ConnectorApplication.Python.InvokeSuspendEvent(commandData.Application);
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine(e);
+            }
+        }
 
         return Result.Succeeded;
     }

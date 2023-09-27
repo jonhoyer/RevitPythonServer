@@ -1,34 +1,20 @@
 ﻿using Autodesk.Revit.ApplicationServices;
 using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI;
-using Autodesk.Windows;
 using System;
-using System.Diagnostics;
-using System.Threading;
-using Autodesk.Revit.DB;
-using Python.Runtime;
+using PyCharmConnector.Commands;
 
 namespace PyCharmConnector;
 
+// ReSharper disable once ClassNeverInstantiated.Global
 public class ConnectorApplication : IExternalApplication
 {
-    public static Python Enviroment;
-    
-    static PortMonitor Monitor = new PortMonitor(9001);
-    
-    static UIControlledApplication UIControlledApplication;
-    static ControlledApplication ControlledApplication;
-    static UIApplication UIApplication;
-    static IntPtr WindowHandle;
+    private static readonly PortMonitor Monitor = new(9001);
+    internal static readonly Python Python = new();
 
     public Result OnStartup(UIControlledApplication app)
     {
-        UIControlledApplication = app;
-        ControlledApplication = app.ControlledApplication;
-
-        // ComponentManager.UIElementActivated += OnUIElementActivated;
-        
-        ControlledApplication.ApplicationInitialized += OnApplicationInitialized;
+        app.ControlledApplication.ApplicationInitialized += OnApplicationInitialized;
         
         Monitor.PortConnected += OnPortConnected;
         Monitor.PortDisconnected += OnPortDisconnected;
@@ -40,75 +26,29 @@ public class ConnectorApplication : IExternalApplication
 
     public Result OnShutdown(UIControlledApplication app)
     {
-        // ComponentManager.UIElementActivated -= OnUIElementActivated;
-        
-        ControlledApplication.ApplicationInitialized -= OnApplicationInitialized;
+        app.ControlledApplication.ApplicationInitialized -= OnApplicationInitialized;
         
         Monitor.PortConnected -= OnPortConnected;
         Monitor.PortDisconnected -= OnPortDisconnected;
         
-        Monitor.StopMonitoring();
+        Monitor.Dispose();
 
         return Result.Succeeded;
     }
 
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
-    public static extern IntPtr GetForegroundWindow();
-        
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
-    public static extern void SetForegroundWindow(IntPtr hWnd);
-
-    public static void PassWindowControl(IntPtr hWnd)
+    private static void OnApplicationInitialized(object sender, ApplicationInitializedEventArgs e)
     {
-        var currHWnd = GetForegroundWindow();
-        SetForegroundWindow(hWnd);
-        SetForegroundWindow(currHWnd);
-    }
-    
-    public static void PostCommand(RevitCommandId cmdId)
-    {
-        try
-        {
-            UIApplication.PostCommand(cmdId);
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine(e);
-        }
-    }
-    
-    public static void OnPortSuspended(object sender, PortMonitorEventArgs e)
-    {
-        // PostCommand(Commands.SuspendCommand.CommandId);
-        // PassWindowControl(e.WindowHandle);
+        CommandInvoker.UiApplication = new UIApplication((Application)sender);
+        Monitor.StartThread();
     }
 
-    public static void OnPortConnected(object sender, PortMonitorEventArgs _)
+    private static void OnPortConnected(object sender, EventArgs eventArgs)
     {
-        // SecondThread = new Thread(ThreadMethod);
-        // Python.InitializeEngine(UIApplication);
-        PostCommand(Commands.ConnectCommand.CommandId);
-        // Python.ConnectCommand(UIApplication);
-        PassWindowControl(WindowHandle);
+        CommandInvoker.PostCommand(ConnectCommand.CommandId);
     }
 
-    public static void OnPortDisconnected(object sender, PortMonitorEventArgs _)
+    private static void OnPortDisconnected(object sender, EventArgs eventArgs)
     {
-        // PostCommand(Commands.DisconnectCommand.CommandId);
-        // PassWindowControl(WindowHandle);
-    }
-    
-    public static void OnApplicationInitialized(object sender, ApplicationInitializedEventArgs e)
-    {
-        UIApplication = new UIApplication(sender as Application);
-        WindowHandle = UIApplication.MainWindowHandle;
-        Monitor.StartMonitoring();
-
-        Enviroment = new Python(UIApplication);
-    }
-
-    public static void OnUIElementActivated(object sender, UIElementActivatedEventArgs e)
-    {
-        Debug.WriteLine(e.Item?.Id);
+        CommandInvoker.PostCommand(TerminateCommand.CommandId);
     }
 }
