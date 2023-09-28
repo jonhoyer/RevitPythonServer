@@ -10,9 +10,6 @@ public class PortMonitor
     private readonly int _portNumber;
     private bool _isConnected;
     private Thread _backgroundThread;
-    
-    public event EventHandler PortConnected;
-    public event EventHandler PortDisconnected;
 
     public PortMonitor(int portNum)
     {
@@ -36,7 +33,7 @@ public class PortMonitor
                     if (!_isConnected)
                     {
                         _isConnected = true;
-                        PortConnected?.Invoke(this, EventArgs.Empty);
+                        ConnectorApplication.ConnectExternalEvent.Raise();
                     }
                 }
                 else
@@ -44,7 +41,7 @@ public class PortMonitor
                     if (_isConnected)
                     {
                         _isConnected = false;
-                        PortDisconnected?.Invoke(this, EventArgs.Empty);
+                        ConnectorApplication.TerminateExternalEvent.Raise();
                     }
                 }
             }

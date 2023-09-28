@@ -318,26 +318,9 @@ class ReaderThread(PyDBDaemonThread):
                     try:
                         cmd_id = int(args[0])
                         pydev_log.debug('Received command: %s %s\n' % (ID_TO_MEANING.get(str(cmd_id), '???'), command,))
-
-                        # jonas edit: Preprocess CMD_THREAD_SUSPEND command
-
-                        # this line causes the infinite loop
+                        self.process_command(cmd_id, int(args[1]), args[2])
+                        # jonas comment: this line causes the infinite loop
                         # sys.stderr.write(ID_TO_MEANING.get(str(cmd_id)) + "\n")
-
-                        if ID_TO_MEANING.get(str(cmd_id)) == 'CMD_THREAD_SUSPEND':
-                            try:
-                                # noinspection PyUnresolvedReferences
-                                from main import python
-                                python.PostSuspendCommand()
-                            except:
-                                traceback.print_exc()
-                        else:
-                            self.process_command(cmd_id, int(args[1]), args[2])
-
-                        # default implementation
-                        # self.process_command(cmd_id, int(args[1]), args[2])
-                        # jonas edit end
-
                     except:
                         traceback.print_exc()
                         sys.stderr.write("Can't process net command: %s\n" % command)

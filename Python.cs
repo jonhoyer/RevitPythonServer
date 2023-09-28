@@ -1,11 +1,8 @@
 using System;
 using System.IO;
-using System.Reflection;
 using Autodesk.Revit.UI;
-using PyCharmConnector.Commands;
 using Python.Runtime;
 // ReSharper disable EventNeverSubscribedTo.Global
-// ReSharper disable UnusedMember.Global
 
 namespace PyCharmConnector;
 
@@ -15,6 +12,9 @@ public class Python
     private static readonly string PathToPython = @$"{UserFolder}\AppData\Local\Programs\Python\Python311";
     private static readonly string PathToPydevd = @$"{UserFolder}\OneDrive\repos\PyCharmConnector\pydevd-pycharm";
     private static readonly string PathToProject = @$"{UserFolder}\OneDrive\repos\PyCharmConnector\pythonProject";
+    
+    // ReSharper disable once NotAccessedField.Global
+    public ExternalEvent SuspendExternalEvent;
     
     public event EventHandler ConnectEvent;
     public event EventHandler SuspendEvent;
@@ -40,9 +40,9 @@ public class Python
 
     public void InvokeConnectEvent(UIApplication uiApp)
     {
-        var asmb = Assembly.Load(
-            System.IO.File.ReadAllBytes(
-                @"C:\Users\jonho\OneDrive\repos\RevitAPI\.cert\bin\Geometry.dll"));
+        // var asmb = Assembly.Load(
+        //     System.IO.File.ReadAllBytes(
+        //         @"C:\Users\jonho\OneDrive\repos\RevitAPI\.cert\bin\Geometry.dll"));
         
         dynamic sys = Py.Import("sys");
         sys.path.append(PathToProject);
@@ -64,10 +64,5 @@ public class Python
     public void InvokeTerminateEvent(UIApplication uiApp)
     {
         TerminateEvent?.Invoke(uiApp, EventArgs.Empty);
-    }
-    
-    public void PostSuspendCommand()
-    {
-        CommandInvoker.PostCommand(SuspendCommand.CommandId);
     }
 }

@@ -1,14 +1,15 @@
-﻿using Autodesk.Revit.ApplicationServices;
-using Autodesk.Revit.DB.Events;
+﻿using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI;
-using System;
-using PyCharmConnector.Commands;
+using PyCharmConnector.ExternalEventHandler;
 
 namespace PyCharmConnector;
 
 // ReSharper disable once ClassNeverInstantiated.Global
 public class ConnectorApplication : IExternalApplication
 {
+    internal static ExternalEvent ConnectExternalEvent;
+    internal static ExternalEvent TerminateExternalEvent;
+    
     private static readonly PortMonitor Monitor = new(9001);
     internal static readonly Python Python = new();
 
@@ -16,11 +17,10 @@ public class ConnectorApplication : IExternalApplication
     {
         app.ControlledApplication.ApplicationInitialized += OnApplicationInitialized;
         
-        Monitor.PortConnected += OnPortConnected;
-        Monitor.PortDisconnected += OnPortDisconnected;
+        ConnectExternalEvent = ExternalEvent.Create(new ConnectEventHandler());
+        TerminateExternalEvent = ExternalEvent.Create(new TerminateEventHandler());
+        Python.SuspendExternalEvent = ExternalEvent.Create(new SuspendEventHandler());
         
-        PanelBuilder.BuildRibbonPanel(app);
-
         return Result.Succeeded;
     }
 
@@ -28,8 +28,9 @@ public class ConnectorApplication : IExternalApplication
     {
         app.ControlledApplication.ApplicationInitialized -= OnApplicationInitialized;
         
-        Monitor.PortConnected -= OnPortConnected;
-        Monitor.PortDisconnected -= OnPortDisconnected;
+        ConnectExternalEvent.Dispose();
+        TerminateExternalEvent.Dispose();
+        Python.SuspendExternalEvent.Dispose();
         
         Monitor.Dispose();
 
@@ -38,17 +39,6 @@ public class ConnectorApplication : IExternalApplication
 
     private static void OnApplicationInitialized(object sender, ApplicationInitializedEventArgs e)
     {
-        CommandInvoker.UiApplication = new UIApplication((Application)sender);
         Monitor.StartThread();
-    }
-
-    private static void OnPortConnected(object sender, EventArgs eventArgs)
-    {
-        CommandInvoker.PostCommand(ConnectCommand.CommandId);
-    }
-
-    private static void OnPortDisconnected(object sender, EventArgs eventArgs)
-    {
-        CommandInvoker.PostCommand(TerminateCommand.CommandId);
     }
 }

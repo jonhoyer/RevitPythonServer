@@ -56,14 +56,13 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Resources\pycharm_16.png" />
-    <EmbeddedResource Include="Resources\pycharm_32.png" />
     <EmbeddedResource Include="Scripts\connect.py" />
     <EmbeddedResource Include="Scripts\stubs.py" />
     <None Remove="Scripts\shutdown_failure.py" />
     <None Remove="Scripts\terminate.py" />
     <EmbeddedResource Include="Scripts\terminate.py" />
   </ItemGroup>
+
 
 
    <Target Name="PostBuild" AfterTargets="PostBuildEvent">
