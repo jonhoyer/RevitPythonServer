@@ -31,6 +31,9 @@
       <Private>False</Private>
     </Reference>
     <Reference Include="PresentationCore" />
+    <Reference Include="Python.Runtime">
+      <HintPath>..\pythonnet\pythonnet\runtime\Python.Runtime.dll</HintPath>
+    </Reference>
     <Reference Include="RevitAPI">
       <HintPath>..\..\..\..\..\..\Program Files\Autodesk\Revit 2022\RevitAPI.dll</HintPath>
       <HintPath>..\..\..\..\..\..\Program Files\Autodesk\Revit 2024\RevitAPI.dll</HintPath>
@@ -62,9 +65,6 @@
 
 
 
-  <ItemGroup>
-    <PackageReference Include="pythonnet" Version="3.1.0-preview2023-09-17" />
-  </ItemGroup>
 
    <Target Name="PostBuild" AfterTargets="PostBuildEvent">
     <Exec Command="copy &quot;$(TargetDir)*dll&quot; &quot;..\..\..\OneDrive\repos\RevitAPI\.cert\bin\&quot;" />
