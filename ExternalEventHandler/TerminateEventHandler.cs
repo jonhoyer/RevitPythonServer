@@ -6,8 +6,6 @@ namespace PyCharmConnector.ExternalEventHandler;
 
 public class TerminateEventHandler : IExternalEventHandler
 {
-    internal static IntPtr ThreadPointer;
-
     public void Execute(UIApplication app)
     {
         using (Py.GIL())
@@ -21,9 +19,6 @@ public class TerminateEventHandler : IExternalEventHandler
                 Console.WriteLine(e);
             }
         }
-
-        PythonEngine.EndAllowThreads(ThreadPointer);
-        PythonEngine.Shutdown();
     }
 
     public string GetName()

@@ -20,6 +20,8 @@ public class Python
     public event EventHandler SuspendEvent;
     public event EventHandler TerminateEvent;
     
+    internal static IntPtr ThreadPointer;
+    
     public Python()
     {
         Environment.SetEnvironmentVariable(
@@ -36,6 +38,14 @@ public class Python
             EnvironmentVariableTarget.Process);
         
         Runtime.PythonDLL = "python311.dll";
+        PythonEngine.Initialize();
+        ThreadPointer = PythonEngine.BeginAllowThreads();
+    }
+
+    public void Dispose()
+    {
+        PythonEngine.EndAllowThreads(ThreadPointer);
+        PythonEngine.Shutdown();
     }
 
     public void InvokeConnectEvent(UIApplication uiApp)

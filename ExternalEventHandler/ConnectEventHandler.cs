@@ -8,9 +8,6 @@ public class ConnectEventHandler : IExternalEventHandler
 {
     public void Execute(UIApplication app)
     {
-        PythonEngine.Initialize();
-        TerminateEventHandler.ThreadPointer = PythonEngine.BeginAllowThreads();
-        
         using (Py.GIL())
         {
             try

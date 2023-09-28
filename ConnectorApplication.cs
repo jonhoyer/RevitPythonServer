@@ -33,6 +33,7 @@ public class ConnectorApplication : IExternalApplication
         Python.SuspendExternalEvent.Dispose();
         
         Monitor.Dispose();
+        Python.Dispose();
 
         return Result.Succeeded;
     }
