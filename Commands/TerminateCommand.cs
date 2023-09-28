@@ -12,6 +12,8 @@ public class TerminateCommand : IExternalCommand
 {
     public static readonly RevitCommandId CommandId = RevitCommandId.LookupCommandId("CustomCtrl_%CustomCtrl_%Add-Ins%PyCharm%DisconnectButton");
 
+    public static IntPtr ThreadPointer;
+    
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
     {
         using (Py.GIL())
@@ -26,6 +28,9 @@ public class TerminateCommand : IExternalCommand
             }
         }
 
+        PythonEngine.EndAllowThreads(ThreadPointer);
+        PythonEngine.Shutdown();
+        
         return Result.Succeeded;
     }
 }

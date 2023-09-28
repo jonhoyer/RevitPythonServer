@@ -39,10 +39,6 @@ C:\Users\jonho\OneDrive\repos\PyCharmConnector\PyCharmConnector\obj\Debug\net48\
 C:\Users\jonho\OneDrive\repos\PyCharmConnector\bin\Debug\net48\PyCharmConnector.addin
 C:\Users\jonho\OneDrive\repos\PyCharmConnector\bin\Debug\net48\PyCharmConnector.dll
 C:\Users\jonho\OneDrive\repos\PyCharmConnector\bin\Debug\net48\PyCharmConnector.pdb
-C:\Users\jonho\OneDrive\repos\PyCharmConnector\bin\Debug\net48\IronPython.dll
-C:\Users\jonho\OneDrive\repos\PyCharmConnector\bin\Debug\net48\IronPython.Modules.dll
-C:\Users\jonho\OneDrive\repos\PyCharmConnector\bin\Debug\net48\Microsoft.Scripting.dll
-C:\Users\jonho\OneDrive\repos\PyCharmConnector\bin\Debug\net48\Microsoft.Dynamic.dll
 C:\Users\jonho\OneDrive\repos\PyCharmConnector\obj\Debug\net48\PyCharmConnector.csproj.AssemblyReference.cache
 C:\Users\jonho\OneDrive\repos\PyCharmConnector\obj\Debug\net48\PyCharmConnector.GeneratedMSBuildEditorConfig.editorconfig
 C:\Users\jonho\OneDrive\repos\PyCharmConnector\obj\Debug\net48\PyCharmConnector.AssemblyInfoInputs.cache
@@ -52,3 +48,5 @@ C:\Users\jonho\OneDrive\repos\PyCharmConnector\obj\Debug\net48\PyCharmConnector.
 C:\Users\jonho\OneDrive\repos\PyCharmConnector\obj\Debug\net48\PyCharmConnector.dll
 C:\Users\jonho\OneDrive\repos\PyCharmConnector\obj\Debug\net48\PyCharmConnector.pdb
 C:\Users\jonho\OneDrive\repos\PyCharmConnector\bin\Debug\net48\Python.Runtime.dll
+C:\Users\jonho\OneDrive\repos\PyCharmConnector\bin\Debug\net48\Python.Runtime.pdb
+C:\Users\jonho\OneDrive\repos\PyCharmConnector\bin\Debug\net48\Python.Runtime.xml

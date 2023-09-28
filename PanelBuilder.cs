@@ -2,7 +2,6 @@
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using PyCharmConnector.Commands;
-using Python.Runtime;
 
 namespace PyCharmConnector;
 

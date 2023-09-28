@@ -14,6 +14,9 @@ public class ConnectCommand : IExternalCommand
 
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
     {
+        PythonEngine.Initialize();
+        TerminateCommand.ThreadPointer = PythonEngine.BeginAllowThreads();
+        
         using (Py.GIL())
         {
             try

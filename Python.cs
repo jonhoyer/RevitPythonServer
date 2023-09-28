@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Reflection;
 using Autodesk.Revit.UI;
 using PyCharmConnector.Commands;
 using Python.Runtime;
@@ -34,16 +35,15 @@ public class Python
             $"{PathToPython};{Path.Combine(PathToPython, "Lib")};{Path.Combine(PathToPython, "DLLs")}",
             EnvironmentVariableTarget.Process);
         
-        if (!PythonEngine.IsInitialized)
-        {
-            Runtime.PythonDLL = "python311.dll";
-            PythonEngine.Initialize();
-            PythonEngine.BeginAllowThreads();
-        }
+        Runtime.PythonDLL = "python311.dll";
     }
 
     public void InvokeConnectEvent(UIApplication uiApp)
     {
+        var asmb = Assembly.Load(
+            System.IO.File.ReadAllBytes(
+                @"C:\Users\jonho\OneDrive\repos\RevitAPI\.cert\bin\Geometry.dll"));
+        
         dynamic sys = Py.Import("sys");
         sys.path.append(PathToProject);
         sys.path.append(PathToPydevd);
