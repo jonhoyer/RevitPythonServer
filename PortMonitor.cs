@@ -7,70 +7,49 @@ namespace PyCharmConnector;
 
 public class PortMonitor
 {
-    public event EventHandler<PortMonitorEventArgs> PortSuspended;
-    public event EventHandler<PortMonitorEventArgs> PortConnected;
-    public event EventHandler<PortMonitorEventArgs> PortDisconnected;
+    private readonly int _portNumber;
+    private bool _isConnected;
+    private Thread _backgroundThread;
+    
+    public event EventHandler PortConnected;
+    public event EventHandler PortDisconnected;
 
     public PortMonitor(int portNum)
     {
-        PortNumber = portNum;
+        _portNumber = portNum;
     }
 
-    public int PortNumber { get; set; }
-    public bool IsConnected { get; set; }
-    public Thread BackgroundThread { get; set; }
-
-    public bool StartMonitoring()
+    public void Dispose()
     {
-        if (BackgroundThread == null || !BackgroundThread.IsAlive)
-        {
-            StartThread();      
-            return true;
-        }
-        return false;
-    }
-
-    public void StopMonitoring()
-    {
-        BackgroundThread.Abort();
+        _backgroundThread.Abort();
     }
 
     public void StartThread()
     {
-        BackgroundThread = new Thread(() =>
+        _backgroundThread = new Thread(() =>
         {
-            while (BackgroundThread.IsAlive)
+            while (_backgroundThread.IsAlive)
             {
                 var infArray = IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners();
-                if (infArray.Any(x => x.Port == PortNumber))
+                if (infArray.Any(x => x.Port == _portNumber))
                 {
-                    if (!IsConnected)
+                    if (!_isConnected)
                     {
-                        IsConnected = true;
-                        PortConnected?.Invoke(this, new PortMonitorEventArgs());
+                        _isConnected = true;
+                        PortConnected?.Invoke(this, EventArgs.Empty);
                     }
                 }
                 else
                 {
-                    if (IsConnected)
+                    if (_isConnected)
                     {
-                        IsConnected = false;
-                        PortDisconnected?.Invoke(this, new PortMonitorEventArgs());
+                        _isConnected = false;
+                        PortDisconnected?.Invoke(this, EventArgs.Empty);
                     }
                 }
             }
             StartThread();
         });
-        BackgroundThread.Start();
+        _backgroundThread.Start();
     }
-
-    public void InvokePortSuspended(IntPtr hWnd)
-    {
-        PortSuspended?.Invoke(this, new PortMonitorEventArgs() { WindowHandle = hWnd});
-    }
-}
-
-public class PortMonitorEventArgs : EventArgs
-{
-    public IntPtr WindowHandle { get; set; }
 }

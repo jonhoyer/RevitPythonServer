@@ -2,7 +2,6 @@
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using PyCharmConnector.Commands;
-using Python.Runtime;
 
 namespace PyCharmConnector;
 
@@ -30,7 +29,7 @@ public static class PanelBuilder
             "DisconnectButton",
             "Disconnect",
             cmdAssembly.Location,
-            typeof(DisconnectCommand).FullName);
+            typeof(TerminateCommand).FullName);
         pbdDisconnect.Image = GetEmbeddedPng("PyCharmConnector.Resources.pycharm_16.png");
         pbdDisconnect.LargeImage = GetEmbeddedPng("PyCharmConnector.Resources.pycharm_32.png");
         pbdDisconnect.AvailabilityClassName = typeof(CommandAvail).FullName;
