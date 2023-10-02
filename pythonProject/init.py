@@ -6,9 +6,13 @@ import sys
 
 
 def settrace():
-    # connect to debugger and register event handlers
     setattr(main, "python", python)
     setattr(main, "uiapp", uiapp)
+
+    uidoc = uiapp.ActiveUIDocument
+    if uidoc is not None:
+        setattr(main, "uidoc", uidoc.Document)
+        setattr(main, "doc", uidoc.Document)
 
     pydevd_pycharm.settrace(
         'localhost',

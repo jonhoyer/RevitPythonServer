@@ -15,7 +15,7 @@ public class Python
     private static readonly string UserFolder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     private static readonly string PathToPython = @$"{UserFolder}\AppData\Local\Programs\Python\Python311";
     private static readonly string PathToPydevd = @$"{UserFolder}\OneDrive\repos\PyCharmConnector\pydevd-pycharm";
-    private static readonly string PathToProject = @$"{UserFolder}\OneDrive\repos\PyCharmConnector\pythonProject";
+    private static readonly string PathToProject = @$"{UserFolder}\OneDrive\repos\PythonInsideRevit";
     private static readonly string PathToAssmeblies = @$"{UserFolder}\OneDrive\repos\RevitAPI\.cert\bin";
     private static readonly Dictionary<string, Version> Assemblies = new();
 
@@ -47,7 +47,7 @@ public class Python
         Runtime.PythonDLL = "python311.dll";
         PythonEngine.Initialize();
         _threadPointer = PythonEngine.BeginAllowThreads();
-                
+            
         using (Py.GIL())
         {
             dynamic sys = Py.Import("sys");

@@ -1101,6 +1101,26 @@
             https://docs.python.org/3/c-api/init.html#c.Py_NoSiteFlag
             </summary>
         </member>
+        <member name="M:Python.Runtime.PythonEngine.InitializeLight(System.Boolean)">
+            <summary>
+            Initialize Light Method
+            </summary>
+            <remarks>
+            PyCharmConnector
+            Lightweight initialize method to allow override of already defined classes
+            when a new version of an assembly is loaded
+            </remarks>
+        </member>
+        <member name="M:Python.Runtime.PythonEngine.ShutdownLight">
+            <summary>
+            Shutdown Light Method
+            </summary>
+            <remarks>
+            PyCharmConnector
+            Simply kill the import hook so it can be properly reinitialized upon
+            the next InitializeLight invocation
+            </remarks>
+        </member>
         <member name="M:Python.Runtime.PythonEngine.Initialize(System.Collections.Generic.IEnumerable{System.String},System.Boolean,System.Boolean)">
             <summary>
             Initialize Method

@@ -6,8 +6,19 @@ namespace PyCharmConnector.ExternalEventHandler;
 
 public class ConnectEventHandler : IExternalEventHandler
 {
+    private static bool _firstConnection = true;
+    
     public void Execute(UIApplication app)
     {
+        if (!_firstConnection)
+        {
+            PythonEngine.InitializeLight();
+        }
+        else
+        {
+            _firstConnection = false;
+        }
+        
         using (Py.GIL())
         {
             try
