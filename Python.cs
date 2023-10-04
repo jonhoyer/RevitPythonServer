@@ -7,28 +7,31 @@ using System.Reflection;
 using Autodesk.Revit.UI;
 using Python.Runtime;
 // ReSharper disable EventNeverSubscribedTo.Global
+// ReSharper disable UnusedMember.Global
 
 namespace PyCharmConnector;
 
 public class Python
 {
     private static readonly string UserFolder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-    private static readonly string PathToPython = @$"{UserFolder}\AppData\Local\Programs\Python\Python311";
+    private static readonly string PathToPython = @$"{UserFolder}\AppData\Local\Programs\Python\python-3.11.6-embed-amd64";
     private static readonly string PathToPydevd = @$"{UserFolder}\OneDrive\repos\PyCharmConnector\pydevd-pycharm";
-    private static readonly string PathToProject = @$"{UserFolder}\OneDrive\repos\PythonInsideRevit";
-    private static readonly string PathToAssmeblies = @$"{UserFolder}\OneDrive\repos\RevitAPI\.cert\bin";
+    private static readonly string PathToVenv = @$"{UserFolder}\OneDrive\repos\PythonInsideRevit\venv\Lib\site-packages";
+    private static readonly string PathToAssemblies = @$"{UserFolder}\OneDrive\repos\RevitAPI\.cert\bin";
+    public static readonly string PathToProject = @$"{UserFolder}\OneDrive\repos\PythonInsideRevit";
     private static readonly Dictionary<string, Version> Assemblies = new();
 
-    // ReSharper disable once NotAccessedField.Global
     public ExternalEvent SuspendExternalEvent;
 
     public event EventHandler ConnectEvent;
     public event EventHandler SuspendEvent;
     public event EventHandler TerminateEvent;
+    public event EventHandler ExceptionRaisedEvent;
+
     
     private static dynamic _initModule;
     private static IntPtr _threadPointer;
-    
+
     public Python()
     {
         Environment.SetEnvironmentVariable(
@@ -44,6 +47,8 @@ public class Python
             $"{PathToPython};{Path.Combine(PathToPython, "Lib")};{Path.Combine(PathToPython, "DLLs")}",
             EnvironmentVariableTarget.Process);
         
+        UpdateAssemblies();
+        
         Runtime.PythonDLL = "python311.dll";
         PythonEngine.Initialize();
         _threadPointer = PythonEngine.BeginAllowThreads();
@@ -53,9 +58,7 @@ public class Python
             dynamic sys = Py.Import("sys");
             sys.path.append(PathToProject);
             sys.path.append(PathToPydevd);
-
-            _initModule = Py.Import("init");
-            _initModule.Set("python", this);
+            sys.path.append(PathToVenv);
         }
     }
 
@@ -67,11 +70,8 @@ public class Python
     
     public void InvokeConnectEvent(UIApplication uiApp)
     {
-        foreach (var file in new DirectoryInfo(PathToAssmeblies).GetFiles("*.dll"))
-        {
-            LoadAssemblyFile(file);
-        }
-                
+        _initModule = Py.Import("init");
+        _initModule.Set("python", this);
         _initModule.Set("uiapp", uiApp);
         _initModule.settrace();
         
@@ -83,9 +83,24 @@ public class Python
         SuspendEvent?.Invoke(uiApp, EventArgs.Empty);
     }
     
+    public void InvokeExceptionRaisedEvent(UIApplication uiApp)
+    {
+        ExceptionRaisedEvent?.Invoke(uiApp, EventArgs.Empty);
+    }
+    
     public void InvokeTerminateEvent(UIApplication uiApp)
     {
         TerminateEvent?.Invoke(uiApp, EventArgs.Empty);
+    }
+    
+    public static void UpdateAssemblies()
+    {
+        var files = new DirectoryInfo(PathToAssemblies).GetFiles("*.dll").
+            OrderBy(f => new Version(FileVersionInfo.GetVersionInfo(f.FullName).FileVersion));
+        foreach (var file in files)
+        {
+            LoadAssemblyFile(file);
+        }
     }
     
     private static void LoadAssemblyFile(FileInfo file)

@@ -384,6 +384,7 @@ class WriterThread(PyDBDaemonThread):
                     #when liberating the thread here, we could have errors because we were shutting down
                     #but the thread was still not liberated
                     return
+                # jonas comment: intercept exception termination message here
                 cmd.send(self.sock)
 
                 if cmd.id == CMD_EXIT:
@@ -914,6 +915,8 @@ class NetCommandFactory:
             exc_type, exc_desc, thread_suspend_str, _thread_stack_str = self._make_send_curr_exception_trace_str(
                 thread_id, exc_type, exc_desc, trace_obj)
             payload = str(curr_frame_id) + '\t' + exc_type + "\t" + exc_desc + "\t" + thread_suspend_str
+            # jonas comment: print the exception on exc raise using the payload
+            # print(format(payload))
             return NetCommand(CMD_SEND_CURR_EXCEPTION_TRACE, seq, payload)
         except Exception:
             return self.make_error_message(seq, get_exception_traceback_str())

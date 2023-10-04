@@ -19,8 +19,6 @@ public class TerminateEventHandler : IExternalEventHandler
                 Console.WriteLine(e);
             }
         }
-        
-        PythonEngine.ShutdownLight();
     }
 
     public string GetName()

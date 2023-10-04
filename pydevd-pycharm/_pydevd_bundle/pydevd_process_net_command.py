@@ -316,7 +316,6 @@ def process_net_command(py_db, cmd_id, seq, text):
 
             elif cmd_id == CMD_GET_FRAME:
                 thread_id, frame_id, scope, group_type = text.split('\t', 3)
-
                 int_cmd = InternalGetFrame(seq, thread_id, frame_id, int(group_type))
                 py_db.post_internal_command(int_cmd, thread_id)
 
