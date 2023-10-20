@@ -577,9 +577,9 @@
         </member>
         <member name="M:Python.Runtime.ImportHook.SetupNamespaceTracking">
             <summary>
-            Sets up the tracking of loaded namespaces. This makes available to 
+            Sets up the tracking of loaded namespaces. This makes available to
             Python, as a Python object, the loaded namespaces. The set of loaded
-            namespaces is used during the import to verify if we can import a 
+            namespaces is used during the import to verify if we can import a
             CLR assembly as a module or not. The set is stored on the clr module.
             </summary>
         </member>

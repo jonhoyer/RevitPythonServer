@@ -34,10 +34,10 @@ public class Python
 
     public Python()
     {
-        Environment.SetEnvironmentVariable(
-            "PATH", 
-            $"{PathToPython};{Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.Machine)}", 
-            EnvironmentVariableTarget.Process);
+        // Environment.SetEnvironmentVariable(
+        //     "PATH", 
+        //     $"{PathToPython};{Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.Machine)}", 
+        //     EnvironmentVariableTarget.Process);
         Environment.SetEnvironmentVariable(
             "PYTHONHOME", 
             PathToPython, 
@@ -48,8 +48,7 @@ public class Python
             EnvironmentVariableTarget.Process);
         
         UpdateAssemblies();
-        
-        Runtime.PythonDLL = "python311.dll";
+        Runtime.PythonDLL = @$"{UserFolder}\AppData\Local\Programs\Python\python-3.11.6-embed-amd64\python311.dll";
         PythonEngine.Initialize();
         _threadPointer = PythonEngine.BeginAllowThreads();
             

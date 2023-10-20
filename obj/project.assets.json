@@ -415,24 +415,26 @@
     ]
   },
   "packageFolders": {
-    "C:\\Users\\jonho\\.nuget\\packages\\": {}
+    "C:\\Users\\hoyer\\.nuget\\packages\\": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\jonho\\OneDrive\\repos\\PyCharmConnector\\PyCharmConnector.csproj",
+      "projectUniqueName": "C:\\Users\\hoyer\\OneDrive\\repos\\PyCharmConnector\\PyCharmConnector.csproj",
       "projectName": "PyCharmConnector",
-      "projectPath": "C:\\Users\\jonho\\OneDrive\\repos\\PyCharmConnector\\PyCharmConnector.csproj",
-      "packagesPath": "C:\\Users\\jonho\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\jonho\\OneDrive\\repos\\PyCharmConnector\\obj\\",
+      "projectPath": "C:\\Users\\hoyer\\OneDrive\\repos\\PyCharmConnector\\PyCharmConnector.csproj",
+      "packagesPath": "C:\\Users\\hoyer\\.nuget\\packages\\",
+      "outputPath": "C:\\Users\\hoyer\\OneDrive\\repos\\PyCharmConnector\\obj\\",
       "projectStyle": "PackageReference",
       "configFilePaths": [
-        "C:\\Users\\jonho\\AppData\\Roaming\\NuGet\\NuGet.Config"
+        "C:\\Users\\hoyer\\AppData\\Roaming\\NuGet\\NuGet.Config",
+        "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
       ],
       "originalTargetFrameworks": [
         "net48"
       ],
       "sources": {
+        "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
         "https://api.nuget.org/v3/index.json": {}
       },
       "frameworks": {
@@ -458,7 +460,7 @@
             "autoReferenced": true
           }
         },
-        "runtimeIdentifierGraphPath": "C:\\Users\\jonho\\.dotnet\\sdk\\7.0.306\\RuntimeIdentifierGraph.json"
+        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\7.0.306\\RuntimeIdentifierGraph.json"
       }
     }
   }
