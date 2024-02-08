@@ -8,6 +8,12 @@ public class SuspendEventHandler : IExternalEventHandler
 {
     public void Execute(UIApplication app)
     {
+        if (Python.UpdateAssemblies())
+        {
+            PythonEngine.ShutdownLight();
+            PythonEngine.InitializeLight();
+        }
+        
         using (Py.GIL())
         {
             try

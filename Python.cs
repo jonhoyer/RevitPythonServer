@@ -17,7 +17,7 @@ public class Python
     private static readonly string PathToPython = @$"{UserFolder}\AppData\Local\Programs\Python\python-3.11.6-embed-amd64";
     private static readonly string PathToPydevd = @$"{UserFolder}\OneDrive\repos\PyCharmConnector\pydevd-pycharm";
     private static readonly string PathToVenv = @$"{UserFolder}\OneDrive\repos\PythonInsideRevit\venv\Lib\site-packages";
-    private static readonly string PathToAssemblies = @$"{UserFolder}\OneDrive\repos\RevitAPI\.cert\bin";
+    private static readonly string PathToAssemblies = @$"{UserFolder}\OneDrive\repos\RevitAPI\.cert\assemblies";
     public static readonly string PathToProject = @$"{UserFolder}\OneDrive\repos\PythonInsideRevit";
     private static readonly Dictionary<string, Version> Assemblies = new();
 
@@ -92,17 +92,22 @@ public class Python
         TerminateEvent?.Invoke(uiApp, EventArgs.Empty);
     }
     
-    public static void UpdateAssemblies()
+    public static bool UpdateAssemblies()
     {
+        bool @return = false;
         var files = new DirectoryInfo(PathToAssemblies).GetFiles("*.dll").
             OrderBy(f => new Version(FileVersionInfo.GetVersionInfo(f.FullName).FileVersion));
         foreach (var file in files)
         {
-            LoadAssemblyFile(file);
+            if (LoadAssemblyFile(file))
+            {
+                @return = true;
+            }
         }
+        return @return;
     }
     
-    private static void LoadAssemblyFile(FileInfo file)
+    private static bool LoadAssemblyFile(FileInfo file)
     {
         var exclude = new[]
         {
@@ -116,11 +121,14 @@ public class Python
             {
                 if (version <= oldVersion)
                 {
-                    return;
+                    return false;
                 }
             }
             Assembly.Load(File.ReadAllBytes(file.FullName));
             Assemblies[file.Name] = version;
+            return true;
         }
+
+        return false;
     }
 }
