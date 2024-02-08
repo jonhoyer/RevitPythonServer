@@ -1,12 +1,13 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-	<TargetFramework>net48</TargetFramework>
-	<LangVersion>10</LangVersion>
-	<DebugSymbols>true</DebugSymbols>
-	<DebugType>full</DebugType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>10</LangVersion>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Version>1.0.0.1</Version>
   </PropertyGroup>
-
+  
   <ItemGroup>
     <Compile Remove="Commands\CreateStubsCommand.cs" />
   </ItemGroup>

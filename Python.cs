@@ -17,9 +17,10 @@ public class Python
     private static readonly string PathToPython = @$"{UserFolder}\AppData\Local\Programs\Python\python-3.11.6-embed-amd64";
     private static readonly string PathToPydevd = @$"{UserFolder}\OneDrive\repos\PyCharmConnector\pydevd-pycharm";
     private static readonly string PathToVenv = @$"{UserFolder}\OneDrive\repos\PythonInsideRevit\venv\Lib\site-packages";
-    private static readonly string PathToAssemblies = @$"{UserFolder}\OneDrive\repos\RevitAPI\.cert\assemblies";
+    private static readonly string PathToAssemblies = @$"{UserFolder}\OneDrive\repos\RevitAPI\.cert\bin";
     public static readonly string PathToProject = @$"{UserFolder}\OneDrive\repos\PythonInsideRevit";
-    private static readonly Dictionary<string, Version> Assemblies = new();
+    
+    private static List<AssemblyName> _assemblies = new();
 
     public ExternalEvent SuspendExternalEvent;
 
@@ -94,6 +95,8 @@ public class Python
     
     public static bool UpdateAssemblies()
     {
+        _assemblies = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetName()).ToList();
+        
         bool @return = false;
         var files = new DirectoryInfo(PathToAssemblies).GetFiles("*.dll").
             OrderBy(f => new Version(FileVersionInfo.GetVersionInfo(f.FullName).FileVersion));
@@ -114,21 +117,45 @@ public class Python
             "PyCharmConnector.dll",
             "Python.Runtime.dll",
         };
-        if (!exclude.Contains(file.Name))
+
+        var include = new string []
         {
-            var version = new Version(FileVersionInfo.GetVersionInfo(file.FullName).FileVersion);
-            if (Assemblies.TryGetValue(file.Name, out var oldVersion))
+            
+        };
+        
+        if (include.Contains(file.Name))
+        {
+            var fileName = AssemblyName.GetAssemblyName(file.FullName);
+            var sameName = _assemblies.Where(a => a.Name == fileName.Name).ToList();
+            if (sameName.Any())
             {
-                if (version <= oldVersion)
+                var sameCodeBase = sameName.Where(CompareCodeBase(fileName)).ToList();
+                if (sameCodeBase.Any())
                 {
-                    return false;
+                    var newest = sameCodeBase.OrderBy(a => a.Version).Last();
+                    if (newest.Version >= fileName.Version)
+                    {
+                        return false;
+                    }
                 }
             }
-            Assembly.Load(File.ReadAllBytes(file.FullName));
-            Assemblies[file.Name] = version;
+
+            try
+            {
+                Assembly.Load(File.ReadAllBytes(file.FullName));
+            }
+            catch (Exception)
+            {
+            }
+            
             return true;
         }
 
         return false;
+    }
+
+    private static Func<AssemblyName, bool> CompareCodeBase(AssemblyName name)
+    {
+        return compareName => name.CodeBase.Replace(".DLL", ".dll") == compareName.CodeBase.Replace(".DLL", ".dll");
     }
 }

@@ -10,11 +10,18 @@ public class ConnectorApplication : IExternalApplication
     internal static ExternalEvent ConnectExternalEvent;
     internal static ExternalEvent TerminateExternalEvent;
     
+    internal static ExternalEvent ItemExecutedExternalEvent;
+    
     private static readonly PortMonitor Monitor = new(9001);
     internal static readonly Python Python = new();
 
     public Result OnStartup(UIControlledApplication app)
     {
+        if (app.IsLateAddinLoading) 
+        { 
+            Monitor.StartThread(); 
+        }
+        
         app.ControlledApplication.ApplicationInitialized += OnApplicationInitialized;
         
         ConnectExternalEvent = ExternalEvent.Create(new ConnectEventHandler());
