@@ -120,7 +120,32 @@ public class Python
 
         var include = new string []
         {
-            
+            "DocumentUpdaterManager",
+            "DynamicModelUpdater",
+            "Collections",
+            "Geometry",
+            "Network",
+            "Utils",
+            "Project",
+            "ExtensibleDataStorage",
+            "ParameterManagementOld",
+            "ParameterManagement",
+            "Tools",
+            "Monitoring",
+            "Excel",
+            "Solution",
+            "Debugging",
+            "FailureHandling",
+            "DocumentUpdaterManager.Data",
+            "Storage",
+            "Worksharing",
+            "UpdaterManagement",
+            "UpdaterManagement",
+            "Coordination",
+            "Coordination",
+            "FilterManager",
+            "Cleanup",
+            "Helpers",
         };
         
         if (include.Contains(file.Name))
