@@ -1,0 +1,11 @@
+﻿################################################################################
+# This .gitignore file was automatically created by Microsoft(R) Visual Studio.
+################################################################################
+
+/.vs/PyCharmConnector/FileContentIndex
+/.vs/PyCharmConnector/CopilotIndices/17.14.698.11175/CodeChunks.db
+/.vs/PyCharmConnector/CopilotIndices/17.14.698.11175/CodeChunks.db-shm
+/.vs/PyCharmConnector/CopilotIndices/17.14.698.11175/CodeChunks.db-wal
+/.vs/PyCharmConnector/CopilotIndices/17.14.698.11175/SemanticSymbols.db
+/.vs/PyCharmConnector/CopilotIndices/17.14.698.11175/SemanticSymbols.db-shm
+/.vs/PyCharmConnector/CopilotIndices/17.14.698.11175/SemanticSymbols.db-wal

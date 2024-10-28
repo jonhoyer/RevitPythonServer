@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "HlOb5+b9X5baFuHMVC3geSAjJD2yq0+TN7MGMHs6msmPhwqgkISo0Qmd0+5lvLFYTWebuvLTeiRY6VTCIgLyUA==",
+  "dgSpecHash": "e33zvtL8Mws=",
   "success": true,
-  "projectFilePath": "C:\\Users\\hoyer\\OneDrive\\repos\\PyCharmConnector\\PyCharmConnector.csproj",
+  "projectFilePath": "C:\\Users\\hoyer\\repos\\PyCharmConnector\\PyCharmConnector.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\hoyer\\.nuget\\packages\\microsoft.netframework.referenceassemblies\\1.0.3\\microsoft.netframework.referenceassemblies.1.0.3.nupkg.sha512",
     "C:\\Users\\hoyer\\.nuget\\packages\\microsoft.netframework.referenceassemblies.net48\\1.0.3\\microsoft.netframework.referenceassemblies.net48.1.0.3.nupkg.sha512"
