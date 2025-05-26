@@ -9,3 +9,10 @@
 /.vs/PyCharmConnector/CopilotIndices/17.14.698.11175/SemanticSymbols.db
 /.vs/PyCharmConnector/CopilotIndices/17.14.698.11175/SemanticSymbols.db-shm
 /.vs/PyCharmConnector/CopilotIndices/17.14.698.11175/SemanticSymbols.db-wal
+/.vs
+/bin/Debug/net48/PyCharmConnector.dll
+/bin/Debug/net48/PyCharmConnector.pdb
+
+bin
+obj
+packages

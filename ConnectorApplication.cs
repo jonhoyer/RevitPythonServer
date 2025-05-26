@@ -13,7 +13,7 @@ public class ConnectorApplication : IExternalApplication
     internal static ExternalEvent ItemExecutedExternalEvent;
     
     private static readonly PortMonitor Monitor = new(9001);
-    internal static readonly Python Python = new();
+    internal static Python Python;
 
     public Result OnStartup(UIControlledApplication app)
     {
@@ -23,7 +23,9 @@ public class ConnectorApplication : IExternalApplication
         }
         
         app.ControlledApplication.ApplicationInitialized += OnApplicationInitialized;
-        
+
+        Python = new(app.ControlledApplication.VersionNumber);
+
         ConnectExternalEvent = ExternalEvent.Create(new ConnectEventHandler());
         TerminateExternalEvent = ExternalEvent.Create(new TerminateEventHandler());
         Python.SuspendExternalEvent = ExternalEvent.Create(new SuspendEventHandler());

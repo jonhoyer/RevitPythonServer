@@ -65,7 +65,8 @@
   </ItemGroup>
 
   <Target Name="PostBuild" AfterTargets="PostBuildEvent">
-    <Exec Command="copy &quot;$(TargetDir)*dll&quot; &quot;..\..\..\OneDrive\repos\RevitAPI\.cert\bin\&quot;" />
+	  <Exec Command="copy &quot;$(TargetDir)*dll&quot; &quot;%USERPROFILE%\AppData\Roaming\Autodesk\Revit\Addins\2024\PyCharmConnector\&quot;" />
+	  <Exec Command="copy &quot;$(TargetDir)*dll&quot; &quot;%USERPROFILE%\AppData\Roaming\Autodesk\Revit\Addins\2022\PyCharmConnector\&quot;" />
   </Target>
 
 </Project>

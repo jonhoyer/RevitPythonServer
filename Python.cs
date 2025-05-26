@@ -6,6 +6,7 @@ using System.Linq;
 using System.Reflection;
 using Autodesk.Revit.UI;
 using Python.Runtime;
+
 // ReSharper disable EventNeverSubscribedTo.Global
 // ReSharper disable UnusedMember.Global
 
@@ -14,11 +15,14 @@ namespace PyCharmConnector;
 public class Python
 {
     private static readonly string UserFolder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    private static readonly string RepoFolder = @$"{UserFolder}\source\repos\fireschnupfen";
+
+    private static readonly string PathToPydevd = @$"{RepoFolder}\PyCharmConnector\pydevd-pycharm";
+
+    public static readonly string PathToProject = @$"{RepoFolder}\PythonInsideRevit";
+    private static readonly string PathToVenv = @$"{RepoFolder}\PythonInsideRevit\venv\Lib\site-packages";
+
     private static readonly string PathToPython = @$"{UserFolder}\AppData\Local\Programs\Python\python-3.11.6-embed-amd64";
-    private static readonly string PathToPydevd = @$"{UserFolder}\OneDrive\repos\PyCharmConnector\pydevd-pycharm";
-    private static readonly string PathToVenv = @$"{UserFolder}\OneDrive\repos\PythonInsideRevit\venv\Lib\site-packages";
-    private static readonly string PathToAssemblies = @$"{UserFolder}\OneDrive\repos\RevitAPI\.cert\bin";
-    public static readonly string PathToProject = @$"{UserFolder}\OneDrive\repos\PythonInsideRevit";
     
     private static List<AssemblyName> _assemblies = new();
 
@@ -33,7 +37,7 @@ public class Python
     private static dynamic _initModule;
     private static IntPtr _threadPointer;
 
-    public Python()
+    public Python(string version)
     {
         // Environment.SetEnvironmentVariable(
         //     "PATH", 
@@ -48,7 +52,7 @@ public class Python
             $"{PathToPython};{Path.Combine(PathToPython, "Lib")};{Path.Combine(PathToPython, "DLLs")}",
             EnvironmentVariableTarget.Process);
         
-        UpdateAssemblies();
+        UpdateAssemblies(version);
         Runtime.PythonDLL = @$"{UserFolder}\AppData\Local\Programs\Python\python-3.11.6-embed-amd64\python311.dll";
         PythonEngine.Initialize();
         _threadPointer = PythonEngine.BeginAllowThreads();
@@ -93,13 +97,23 @@ public class Python
         TerminateEvent?.Invoke(uiApp, EventArgs.Empty);
     }
     
-    public static bool UpdateAssemblies()
+    public static bool UpdateAssemblies(string version)
     {
+
         _assemblies = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetName()).ToList();
         
         bool @return = false;
-        var files = new DirectoryInfo(PathToAssemblies).GetFiles("*.dll").
+
+        var assemblyFolder = version switch
+        {
+            "2022" => "C:\\Users\\hoyer\\AppData\\Roaming\\Autodesk\\Revit\\Addins\\2022\\HuK",
+            "2023" => "C:\\Users\\hoyer\\AppData\\Roaming\\Autodesk\\Revit\\Addins\\2023\\HuK",
+            "2024" => "C:\\Users\\hoyer\\AppData\\Roaming\\Autodesk\\Revit\\Addins\\2024\\HuK",
+        };
+
+        var files = new DirectoryInfo(assemblyFolder).GetFiles("*.dll").
             OrderBy(f => new Version(FileVersionInfo.GetVersionInfo(f.FullName).FileVersion));
+
         foreach (var file in files)
         {
             if (LoadAssemblyFile(file))
@@ -112,72 +126,32 @@ public class Python
     
     private static bool LoadAssemblyFile(FileInfo file)
     {
-        var exclude = new[]
+        var fileName = AssemblyName.GetAssemblyName(file.FullName);
+        var sameName = _assemblies.Where(a => a.Name == fileName.Name).ToList();
+        if (sameName.Any())
         {
-            "PyCharmConnector.dll",
-            "Python.Runtime.dll",
-        };
-
-        var include = new string []
-        {
-            // "DocumentUpdaterManager.dll",
-            // "DynamicModelUpdater.dll",
-            // "Collections.dll",
-            // "Geometry.dll",
-            // "Network.dll",
-            // "Utils.dll",
-            // "Project.dll",
-            // "ExtensibleDataStorage.dll",
-            // "ParameterManagementOld.dll",
-            // "ParameterManagement.dll",
-            // "Tools.dll",
-            // "Monitoring.dll",
-            // "Excel.dll",
-            // "Solution.dll",
-            // "Debugging.dll",
-            // "FailureHandling.dll",
-            // "DocumentUpdaterManager.Data.dll",
-            // "Storage.dll",
-            // "Worksharing.dll",
-            // "UpdaterManagement.dll",
-            // "UpdaterManagement.dll",
-            // "Coordination.dll",
-            // "Coordination.dll",
-            // "FilterManager.dll",
-            // "Cleanup.dll",
-            // "Helpers.dll",
-        };
-        
-        if (include.Contains(file.Name))
-        {
-            var fileName = AssemblyName.GetAssemblyName(file.FullName);
-            var sameName = _assemblies.Where(a => a.Name == fileName.Name).ToList();
-            if (sameName.Any())
+            var sameCodeBase = sameName.Where(CompareCodeBase(fileName)).ToList();
+            if (sameCodeBase.Any())
             {
-                var sameCodeBase = sameName.Where(CompareCodeBase(fileName)).ToList();
-                if (sameCodeBase.Any())
+                var newest = sameCodeBase.OrderBy(a => a.Version).Last();
+                if (newest.Version >= fileName.Version)
                 {
-                    var newest = sameCodeBase.OrderBy(a => a.Version).Last();
-                    if (newest.Version >= fileName.Version)
-                    {
-                        return false;
-                    }
+                    return false;
                 }
             }
-
-            try
-            {
-                Assembly.Load(File.ReadAllBytes(file.FullName));
-            }
-            catch (Exception)
-            {
-            }
-            
-            return true;
         }
 
-        return false;
+        try
+        {
+            Assembly.Load(File.ReadAllBytes(file.FullName));
+        }
+        catch (Exception)
+        {
+        }
+            
+        return true;
     }
+
 
     private static Func<AssemblyName, bool> CompareCodeBase(AssemblyName name)
     {
