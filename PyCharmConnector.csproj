@@ -33,7 +33,7 @@
     </Reference>
     <Reference Include="PresentationCore" />
     <Reference Include="Python.Runtime">
-      <HintPath>..\pythonnet\pythonnet\runtime\Python.Runtime.dll</HintPath>
+      <HintPath>..\pythonnet\pythonnet\pythonnet\runtime\Python.Runtime.dll</HintPath>
     </Reference>
     <Reference Include="RevitAPI">
       <HintPath>..\..\..\..\..\..\Program Files\Autodesk\Revit 2022\RevitAPI.dll</HintPath>
@@ -59,20 +59,14 @@
   <ItemGroup>
     <EmbeddedResource Include="Resources\pycharm-16.png" />
     <EmbeddedResource Include="Resources\pycharm-32.png" />
-    <EmbeddedResource Include="Scripts\connect.py" />
-    <EmbeddedResource Include="Scripts\stubs.py" />
     <None Remove="pycharm-16.png" />
     <None Remove="pycharm-32.png" />
     <None Remove="Resources\pycharm-16.png" />
     <None Remove="Resources\pycharm-32.png" />
-    <None Remove="Scripts\shutdown_failure.py" />
-    <None Remove="Scripts\terminate.py" />
-    <EmbeddedResource Include="Scripts\terminate.py" />
   </ItemGroup>
 
   <Target Name="PostBuild" AfterTargets="PostBuildEvent">
 	  <Exec Command="copy &quot;$(TargetDir)*dll&quot; &quot;%USERPROFILE%\AppData\Roaming\Autodesk\Revit\Addins\2024\PyCharmConnector\&quot;" />
-	  <Exec Command="copy &quot;$(TargetDir)*dll&quot; &quot;%USERPROFILE%\AppData\Roaming\Autodesk\Revit\Addins\2022\PyCharmConnector\&quot;" />
   </Target>
 
 </Project>

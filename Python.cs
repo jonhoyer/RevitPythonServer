@@ -17,10 +17,9 @@ public class Python
     private static readonly string UserFolder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     private static readonly string RepoFolder = @$"{UserFolder}\source\repos\fireschnupfen";
 
-    private static readonly string PathToPydevd = @$"{RepoFolder}\PyCharmConnector\pydevd-pycharm";
-
-    public static readonly string PathToProject = @$"{RepoFolder}\PythonInsideRevit";
-    private static readonly string PathToVenv = @$"{RepoFolder}\PythonInsideRevit\venv\Lib\site-packages";
+    public static readonly string PathToProject = @$"Z:\Documents\source\repos\fireschnupfen\PythonInsideRevit";
+    private static readonly string PathToPydevd = @$"{PathToProject}\pydevd-pycharm";
+    private static readonly string PathToVenv = @$"{PathToProject}\venv\Lib\site-packages";
 
     private static readonly string PathToPython = @$"{UserFolder}\AppData\Local\Programs\Python\python-3.11.6-embed-amd64";
     

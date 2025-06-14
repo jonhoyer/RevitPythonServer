@@ -30,13 +30,22 @@ public class ConnectorApplication : IExternalApplication
         TerminateExternalEvent = ExternalEvent.Create(new TerminateEventHandler());
         Python.SuspendExternalEvent = ExternalEvent.Create(new SuspendEventHandler());
 
-        // Register external command for suspending
         RibbonPanel ribbonPanel = app.CreateRibbonPanel("PyCharm Connector");
-        var pushButtonData = new PushButtonData(
+
+        // Register external command for suspending
+        var suspendPbd = new PushButtonData(
             "SuspendPython",
             "Suspend Python",
             System.Reflection.Assembly.GetExecutingAssembly().Location,
             "PyCharmConnector.SuspendPythonCommand"
+        );
+
+        // Register external command for connecting
+        var connectPbd = new PushButtonData(
+            "ConnectPython",
+            "Connect Python",
+            System.Reflection.Assembly.GetExecutingAssembly().Location,
+            "PyCharmConnector.ConnectPythonCommand"
         );
 
         // Set embedded image for the button
@@ -50,7 +59,8 @@ public class ConnectorApplication : IExternalApplication
                     System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat,
                     System.Windows.Media.Imaging.BitmapCacheOption.OnLoad
                 );
-                pushButtonData.LargeImage = bitmap.Frames[0];
+                suspendPbd.LargeImage = bitmap.Frames[0];
+                connectPbd.LargeImage = bitmap.Frames[0];
             }
         }
         using (var stream = assembly.GetManifestResourceStream("PyCharmConnector.Resources.pycharm-16.png"))
@@ -62,10 +72,13 @@ public class ConnectorApplication : IExternalApplication
                     System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat,
                     System.Windows.Media.Imaging.BitmapCacheOption.OnLoad
                 );
-                pushButtonData.Image = bitmap.Frames[0];
+                suspendPbd.Image = bitmap.Frames[0];
+                connectPbd.Image = bitmap.Frames[0];
             }
         }
-        ribbonPanel.AddItem(pushButtonData);
+
+        ribbonPanel.AddItem(suspendPbd);
+        ribbonPanel.AddItem(connectPbd);
 
         return Result.Succeeded;
     }
