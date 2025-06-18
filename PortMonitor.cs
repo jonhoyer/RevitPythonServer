@@ -15,7 +15,7 @@ public class PortMonitor
     {
         _portNumber = portNum;
     }
-
+    
     public void Dispose()
     {
         _backgroundThread.Abort();
