@@ -1,14 +1,12 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using Autodesk.Revit.UI;
 using Python.Runtime;
-
-// ReSharper disable EventNeverSubscribedTo.Global
-// ReSharper disable UnusedMember.Global
 
 namespace PyCharmConnector;
 
@@ -99,62 +97,88 @@ public class Python
     
     public static bool UpdateAssemblies(string version)
     {
-
         _assemblies = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetName()).ToList();
         
         bool @return = false;
 
         var assemblyFolder = version switch
         {
-            "2022" => "C:\\Users\\hoyer\\AppData\\Roaming\\Autodesk\\Revit\\Addins\\2022\\HuK",
-            "2023" => "C:\\Users\\hoyer\\AppData\\Roaming\\Autodesk\\Revit\\Addins\\2023\\HuK",
-            "2024" => "C:\\Users\\hoyer\\AppData\\Roaming\\Autodesk\\Revit\\Addins\\2024\\HuK",
+            "2022" => "C:\\Users\\hoyer\\AppData\\Roaming\\Autodesk\\Revit\\Addins\\2022\\RevitAutomationTables",
+            "2023" => "C:\\Users\\hoyer\\AppData\\Roaming\\Autodesk\\Revit\\Addins\\2023\\RevitAutomationTables",
+            "2024" => "C:\\Users\\hoyer\\AppData\\Roaming\\Autodesk\\Revit\\Addins\\2024\\RevitAutomationTables",
         };
 
-        var files = new DirectoryInfo(assemblyFolder).GetFiles("*.dll").
-            OrderBy(f => new Version(FileVersionInfo.GetVersionInfo(f.FullName).FileVersion));
+        var loadedFiles = new HashSet<FileInfo>();
+        var allFiles = new DirectoryInfo(assemblyFolder)
+            .GetFiles("*.dll")
+            .ToHashSet();
+        var newFiles = allFiles
+            .Where(f =>
+                AssemblyName.GetAssemblyName(f.FullName) is { } fileName
+                && _assemblies.Where(a => a.Name == fileName.Name).OrderBy(a => a.Version) is { } sameAsmb
+                && (sameAsmb.Count() == 0 || sameAsmb.Last().Version < fileName.Version))
+            .ToHashSet();
 
-        foreach (var file in files)
+        if (newFiles.Count > 0)
         {
-            if (LoadAssemblyFile(file))
+            foreach (var file in allFiles)
             {
-                @return = true;
-            }
-        }
-        return @return;
-    }
-    
-    private static bool LoadAssemblyFile(FileInfo file)
-    {
-        var fileName = AssemblyName.GetAssemblyName(file.FullName);
-        var sameName = _assemblies.Where(a => a.Name == fileName.Name).ToList();
-        if (sameName.Any())
-        {
-            var sameCodeBase = sameName.Where(CompareCodeBase(fileName)).ToList();
-            if (sameCodeBase.Any())
-            {
-                var newest = sameCodeBase.OrderBy(a => a.Version).Last();
-                if (newest.Version >= fileName.Version)
+                if (LoadAssemblyFile(file, ref allFiles, ref newFiles, ref loadedFiles))
                 {
-                    return false;
+                    @return = true;
                 }
             }
         }
 
-        try
-        {
-            Assembly.Load(File.ReadAllBytes(file.FullName));
-        }
-        catch (Exception)
-        {
-        }
-            
-        return true;
+        return @return;
     }
-
-
-    private static Func<AssemblyName, bool> CompareCodeBase(AssemblyName name)
+    
+    public static bool LoadAssemblyFile(FileInfo currentFile, 
+        ref HashSet<FileInfo> allFiles,
+        ref HashSet<FileInfo> newFiles, 
+        ref HashSet<FileInfo> loadedFiles)
     {
-        return compareName => name.CodeBase.Replace(".DLL", ".dll") == compareName.CodeBase.Replace(".DLL", ".dll");
+        bool load = false;
+
+        if (loadedFiles.Contains(currentFile)) return true;
+        
+        if (newFiles.Contains(currentFile)) load = true;
+
+        var mdReader = new PEReader(File.OpenRead(currentFile.FullName)).GetMetadataReader();
+        foreach (var handle in mdReader.AssemblyReferences)
+        {
+            var asmbRef = mdReader.GetAssemblyReference(handle);
+            var asmbName = mdReader.GetString(asmbRef.Name);
+
+            if (loadedFiles.FirstOrDefault(f => f.Name == $"{asmbName}.dll") is { } lFile)
+            {
+                if (newFiles.Contains(lFile)) load = true;
+                continue;
+            }
+
+            foreach (var file in allFiles)
+            {
+                if (file.Name == $"{asmbName}.dll")
+                {
+                    if (LoadAssemblyFile(file, ref allFiles, ref newFiles, ref loadedFiles)) load = true;
+                    break;
+                }
+            }
+        }
+
+        if (load)
+        {
+            try
+            {
+                Assembly.Load(File.ReadAllBytes(currentFile.FullName));
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        loadedFiles.Add(currentFile);
+
+        return load;
     }
 }

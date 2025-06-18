@@ -70,6 +70,10 @@
     <EmbeddedResource Include="Scripts\terminate.py" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="System.Reflection.Metadata" Version="9.0.6" />
+  </ItemGroup>
+
   <Target Name="PostBuild" AfterTargets="PostBuildEvent">
 	  <Exec Command="copy &quot;$(TargetDir)*dll&quot; &quot;%USERPROFILE%\AppData\Roaming\Autodesk\Revit\Addins\2024\PyCharmConnector\&quot;" />
 	  <Exec Command="copy &quot;$(TargetDir)*dll&quot; &quot;%USERPROFILE%\AppData\Roaming\Autodesk\Revit\Addins\2022\PyCharmConnector\&quot;" />

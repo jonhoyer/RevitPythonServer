@@ -4,6 +4,6 @@
     <DebuggerFlavor>ProjectDebugger</DebuggerFlavor>
   </PropertyGroup>
   <PropertyGroup>
-    <ActiveDebugProfile>Revit2022</ActiveDebugProfile>
+    <ActiveDebugProfile>Revit2024</ActiveDebugProfile>
   </PropertyGroup>
 </Project>
