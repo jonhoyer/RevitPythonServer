@@ -12,7 +12,7 @@ public class ConnectorApplication : IExternalApplication
     
     internal static ExternalEvent ItemExecutedExternalEvent;
     
-    private static readonly PortMonitor Monitor = new(9001);
+    private static readonly PortMonitor Monitor = new(5678);
     internal static Python Python;
 
     public Result OnStartup(UIControlledApplication app)
@@ -92,7 +92,6 @@ public class ConnectorApplication : IExternalApplication
         Python.SuspendExternalEvent.Dispose();
         
         Monitor.Dispose();
-        // Python.Dispose();
 
         return Result.Succeeded;
     }

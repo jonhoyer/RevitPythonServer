@@ -7,20 +7,14 @@ using System.Reflection;
 using Autodesk.Revit.UI;
 using Python.Runtime;
 
-// ReSharper disable EventNeverSubscribedTo.Global
-// ReSharper disable UnusedMember.Global
-
 namespace PyCharmConnector;
 
 public class Python
 {
     private static readonly string UserFolder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-    private static readonly string RepoFolder = @$"{UserFolder}\source\repos\fireschnupfen";
-
-    public static readonly string PathToProject = @$"Z:\Documents\source\repos\fireschnupfen\PythonInsideRevit";
-    private static readonly string PathToPydevd = @$"{PathToProject}\pydevd-pycharm";
+    private static readonly string PathToProject = @$"C:\Users\hoyer\source\repos\fireschnupfen\PythonProject";
+    private static readonly string PathToPydevd = @$"C:\Users\hoyer\source\repos\fireschnupfen\pydevd-pycharm-revit\pydevd-pycharm";
     private static readonly string PathToVenv = @$"{PathToProject}\venv\Lib\site-packages";
-
     private static readonly string PathToPython = @$"{UserFolder}\AppData\Local\Programs\Python\python-3.11.6-embed-amd64";
     
     private static List<AssemblyName> _assemblies = new();
@@ -38,10 +32,6 @@ public class Python
 
     public Python(string version)
     {
-        // Environment.SetEnvironmentVariable(
-        //     "PATH", 
-        //     $"{PathToPython};{Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.Machine)}", 
-        //     EnvironmentVariableTarget.Process);
         Environment.SetEnvironmentVariable(
             "PYTHONHOME", 
             PathToPython, 
@@ -105,9 +95,9 @@ public class Python
 
         var assemblyFolder = version switch
         {
-            "2022" => "C:\\Users\\hoyer\\AppData\\Roaming\\Autodesk\\Revit\\Addins\\2022\\HuK",
-            "2023" => "C:\\Users\\hoyer\\AppData\\Roaming\\Autodesk\\Revit\\Addins\\2023\\HuK",
-            "2024" => "C:\\Users\\hoyer\\AppData\\Roaming\\Autodesk\\Revit\\Addins\\2024\\HuK",
+            "2022" => "C:\\Users\\hoyer\\AppData\\Roaming\\Autodesk\\Revit\\Addins\\2022",
+            "2023" => "C:\\Users\\hoyer\\AppData\\Roaming\\Autodesk\\Revit\\Addins\\2023",
+            "2024" => "C:\\Users\\hoyer\\AppData\\Roaming\\Autodesk\\Revit\\Addins\\2024",
         };
 
         var files = new DirectoryInfo(assemblyFolder).GetFiles("*.dll").
@@ -150,7 +140,6 @@ public class Python
             
         return true;
     }
-
 
     private static Func<AssemblyName, bool> CompareCodeBase(AssemblyName name)
     {
