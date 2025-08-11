@@ -12,7 +12,7 @@ public class ConnectEventHandler : IExternalEventHandler
         {
             try
             {
-                ConnectorApplication.Python.InvokeConnectEvent(app);
+                ConnectorApplication.Python.Settrace(app);
             }
             catch (Exception e)
             {

@@ -4,15 +4,10 @@ using PyCharmConnector.ExternalEventHandler;
 
 namespace PyCharmConnector;
 
-// ReSharper disable once ClassNeverInstantiated.Global
 public class ConnectorApplication : IExternalApplication
 {
-    internal static ExternalEvent ConnectExternalEvent;
-    internal static ExternalEvent TerminateExternalEvent;
-    
-    internal static ExternalEvent ItemExecutedExternalEvent;
-    
     private static readonly PortMonitor Monitor = new(5678);
+
     internal static Python Python;
 
     public Result OnStartup(UIControlledApplication app)
@@ -26,8 +21,8 @@ public class ConnectorApplication : IExternalApplication
 
         Python = new(app.ControlledApplication.VersionNumber);
 
-        ConnectExternalEvent = ExternalEvent.Create(new ConnectEventHandler());
-        TerminateExternalEvent = ExternalEvent.Create(new TerminateEventHandler());
+        Python.ConnectExternalEvent = ExternalEvent.Create(new ConnectEventHandler());
+        Python.TerminateExternalEvent = ExternalEvent.Create(new TerminateEventHandler());
         Python.SuspendExternalEvent = ExternalEvent.Create(new SuspendEventHandler());
 
         RibbonPanel ribbonPanel = app.CreateRibbonPanel("PyCharm Connector");
@@ -48,6 +43,14 @@ public class ConnectorApplication : IExternalApplication
             "PyCharmConnector.ConnectPythonCommand"
         );
 
+        // Register external command for connecting
+        var executePbd = new PushButtonData(
+            "ExecutePython",
+            "Execute Python",
+            System.Reflection.Assembly.GetExecutingAssembly().Location,
+            "PyCharmConnector.ExecutePythonCommand"
+        );
+
         // Set embedded image for the button
         var assembly = System.Reflection.Assembly.GetExecutingAssembly();
         using (var stream = assembly.GetManifestResourceStream("PyCharmConnector.Resources.pycharm-32.png"))
@@ -61,8 +64,10 @@ public class ConnectorApplication : IExternalApplication
                 );
                 suspendPbd.LargeImage = bitmap.Frames[0];
                 connectPbd.LargeImage = bitmap.Frames[0];
+                executePbd.LargeImage = bitmap.Frames[0];
             }
         }
+
         using (var stream = assembly.GetManifestResourceStream("PyCharmConnector.Resources.pycharm-16.png"))
         {
             if (stream != null)
@@ -74,11 +79,13 @@ public class ConnectorApplication : IExternalApplication
                 );
                 suspendPbd.Image = bitmap.Frames[0];
                 connectPbd.Image = bitmap.Frames[0];
+                executePbd.Image = bitmap.Frames[0];
             }
         }
 
         ribbonPanel.AddItem(suspendPbd);
         ribbonPanel.AddItem(connectPbd);
+        ribbonPanel.AddItem(executePbd);
 
         return Result.Succeeded;
     }
@@ -87,8 +94,8 @@ public class ConnectorApplication : IExternalApplication
     {
         app.ControlledApplication.ApplicationInitialized -= OnApplicationInitialized;
         
-        ConnectExternalEvent.Dispose();
-        TerminateExternalEvent.Dispose();
+        Python.ConnectExternalEvent.Dispose();
+        Python.TerminateExternalEvent.Dispose();
         Python.SuspendExternalEvent.Dispose();
         
         Monitor.Dispose();

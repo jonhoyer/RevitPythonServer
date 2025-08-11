@@ -33,7 +33,7 @@ public class PortMonitor
                     if (!_isConnected)
                     {
                         _isConnected = true;
-                        ConnectorApplication.ConnectExternalEvent.Raise();
+                        ConnectorApplication.Python.ConnectExternalEvent.Raise();
                     }
                 }
                 else
@@ -41,7 +41,7 @@ public class PortMonitor
                     if (_isConnected)
                     {
                         _isConnected = false;
-                        ConnectorApplication.TerminateExternalEvent.Raise();
+                        ConnectorApplication.Python.TerminateExternalEvent.Raise();
                     }
                 }
             }

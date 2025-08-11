@@ -12,7 +12,7 @@ public class ConnectPythonCommand : IExternalCommand
         {
             if (ConnectorApplication.Python?.SuspendExternalEvent != null)
             {
-                ConnectorApplication.ConnectExternalEvent.Raise();
+                ConnectorApplication.Python.ConnectExternalEvent.Raise();
                 return Result.Succeeded;
             }
             else

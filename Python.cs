@@ -12,6 +12,7 @@ namespace PyCharmConnector;
 public class Python
 {
     private static readonly string UserFolder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    private static readonly string PathToScripts = @$"C:\Users\hoyer\source\repos\fireschnupfen\PyCharmConnector\Scripts";
     private static readonly string PathToProject = @$"C:\Users\hoyer\source\repos\fireschnupfen\PythonProject";
     private static readonly string PathToPydevd = @$"C:\Users\hoyer\source\repos\fireschnupfen\pydevd-pycharm-revit\pydevd-pycharm";
     private static readonly string PathToVenv = @$"{PathToProject}\venv\Lib\site-packages";
@@ -19,13 +20,14 @@ public class Python
     
     private static List<AssemblyName> _assemblies = new();
 
+    public ExternalEvent ConnectExternalEvent;
     public ExternalEvent SuspendExternalEvent;
+    public ExternalEvent RunScriptExternalEvent;
+    public ExternalEvent TerminateExternalEvent;
 
-    public event EventHandler ConnectEvent;
     public event EventHandler SuspendEvent;
+    public event EventHandler RunScriptEvent;
     public event EventHandler TerminateEvent;
-    public event EventHandler ExceptionRaisedEvent;
-
     
     private static dynamic _initModule;
     private static IntPtr _threadPointer;
@@ -49,6 +51,7 @@ public class Python
         using (Py.GIL())
         {
             dynamic sys = Py.Import("sys");
+            sys.path.append(PathToScripts);
             sys.path.append(PathToProject);
             sys.path.append(PathToPydevd);
             sys.path.append(PathToVenv);
@@ -61,31 +64,29 @@ public class Python
         PythonEngine.Shutdown();
     }
     
-    public void InvokeConnectEvent(UIApplication uiApp)
+    public void Settrace(UIApplication uiApp)
     {
         _initModule = Py.Import("init");
         _initModule.Set("python", this);
         _initModule.Set("uiapp", uiApp);
         _initModule.settrace();
-        
-        ConnectEvent?.Invoke(uiApp, EventArgs.Empty);
     }
     
     public void InvokeSuspendEvent(UIApplication uiApp)
     {
         SuspendEvent?.Invoke(uiApp, EventArgs.Empty);
     }
-    
-    public void InvokeExceptionRaisedEvent(UIApplication uiApp)
+
+    public void InvokeRunScriptEvent(UIApplication uiApp)
     {
-        ExceptionRaisedEvent?.Invoke(uiApp, EventArgs.Empty);
+        RunScriptEvent?.Invoke(uiApp, EventArgs.Empty);
     }
-    
+
     public void InvokeTerminateEvent(UIApplication uiApp)
     {
         TerminateEvent?.Invoke(uiApp, EventArgs.Empty);
     }
-    
+
     public static bool UpdateAssemblies(string version)
     {
 

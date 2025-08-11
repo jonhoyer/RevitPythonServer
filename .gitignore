@@ -16,3 +16,4 @@
 bin
 obj
 packages
+/Scripts/__pycache__
