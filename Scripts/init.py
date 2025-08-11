@@ -18,7 +18,7 @@ def settrace():
 
     pydevd_pycharm.settrace(
         'localhost',
-        port=5678,
+        port=python.PortNumber,
         stdoutToServer=True,
         stderrToServer=True,
         suspend=False,
@@ -30,20 +30,6 @@ def settrace():
 
 
 def suspend_handler(sender, e):
-    temp_dir = Path.GetTempPath()
-    temp_file_name = "suspend.py"
-    temp_file_path = Path.Combine(temp_dir, temp_file_name)
-
-    line = "pass # Temporary proxy file for process suspension. Editing will have no affect\n"
-    data = bytearray(line.encode("utf-8"))
-
-    fs = FileStream(temp_file_path, FileMode.CreateNew, FileAccess.Write, FileShare.ReadWrite)
-    fs.Write(data, 0, len(data))
-    fs.Flush()
-    fs.Close()
-
-    File.SetAttributes(temp_file_path, File.GetAttributes(temp_file_path) | FileAttributes.ReadOnly)
-
     uidoc = uiapp.ActiveUIDocument
     if uidoc is not None:
         setattr(main, "uidoc", uidoc)
@@ -51,15 +37,12 @@ def suspend_handler(sender, e):
         setattr(main, "sel", [uidoc.Document.GetElement(id) for id in
                               uidoc.Selection.GetElementIds()])
 
-    sys.path.append(temp_dir)
+    sys.path.append(python.SuspendFileFolder)
     if 'suspend' in sys.modules:
         import suspend
         importlib.reload(suspend)
     else:
         import suspend
-
-    File.SetAttributes(temp_file_path, FileAttributes.Normal)
-    File.Delete(temp_file_path)
 
 
 def run_script_handler(sender, e):

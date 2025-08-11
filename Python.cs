@@ -32,6 +32,12 @@ public class Python
     private static dynamic _initModule;
     private static IntPtr _threadPointer;
 
+
+    public static int PortNumber;
+
+    public string SuspendFileFolder;
+    public static string SuspendFilePath;
+
     public Python(string version)
     {
         Environment.SetEnvironmentVariable(

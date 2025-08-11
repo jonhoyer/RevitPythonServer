@@ -7,6 +7,12 @@
     <DebugType>full</DebugType>
     <Version>1.0.0.1</Version>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="Scripts\__pycache__\**" />
+    <EmbeddedResource Remove="Scripts\__pycache__\**" />
+    <None Remove="Scripts\__pycache__\**" />
+  </ItemGroup>
   
   <ItemGroup>
     <Compile Remove="Commands\CreateStubsCommand.cs" />
@@ -33,7 +39,7 @@
     </Reference>
     <Reference Include="PresentationCore" />
     <Reference Include="Python.Runtime">
-      <HintPath>..\pythonnet\pythonnet\pythonnet\runtime\Python.Runtime.dll</HintPath>
+      <HintPath>..\pythonnet\pythonnet\runtime\Python.Runtime.dll</HintPath>
     </Reference>
     <Reference Include="RevitAPI">
       <HintPath>..\..\..\..\..\..\Program Files\Autodesk\Revit 2022\RevitAPI.dll</HintPath>
@@ -64,9 +70,16 @@
     <None Remove="Resources\pycharm-16.png" />
     <None Remove="Resources\pycharm-32.png" />
   </ItemGroup>
-
-  <Target Name="PostBuild" AfterTargets="PostBuildEvent">
-	  <Exec Command="copy &quot;$(TargetDir)*dll&quot; &quot;%USERPROFILE%\AppData\Roaming\Autodesk\Revit\Addins\2024\PyCharmConnector\&quot;" />
+  <Target Name="CopyToRevitAddins" AfterTargets="Build">
+  	<PropertyGroup>
+  	  <RevitAddinsSubFolder>PyCharmConnector</RevitAddinsSubFolder>
+  	  <RevitAddinsBasePath>$(APPDATA)\Autodesk\Revit\Addins\2024\</RevitAddinsBasePath>
+  	  <RevitAddinsPath>$(RevitAddinsBasePath)$(RevitAddinsSubFolder)\</RevitAddinsPath>
+  	</PropertyGroup>
+  	<MakeDir Directories="$(RevitAddinsPath)" />
+  	<ItemGroup>
+  	  <DllsToCopy Include="$(TargetDir)*.dll" />
+  	</ItemGroup>
+  	<Copy SourceFiles="@(DllsToCopy)" DestinationFolder="$(RevitAddinsPath)" SkipUnchangedFiles="true" />
   </Target>
-
 </Project>

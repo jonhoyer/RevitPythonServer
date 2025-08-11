@@ -1,14 +1,20 @@
 ﻿using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI;
 using PyCharmConnector.ExternalEventHandler;
+using System;
+using System.IO;
+using System.Threading;
 
 namespace PyCharmConnector;
 
 public class ConnectorApplication : IExternalApplication
 {
-    private static readonly PortMonitor Monitor = new(5678);
+    private static readonly PortMonitor Monitor = new(9001);
 
     internal static Python Python;
+
+    // Add monitor for temp .py file
+    private TempPyFileMonitor _tempPyFileMonitor;
 
     public Result OnStartup(UIControlledApplication app)
     {
@@ -20,6 +26,11 @@ public class ConnectorApplication : IExternalApplication
         app.ControlledApplication.ApplicationInitialized += OnApplicationInitialized;
 
         Python = new(app.ControlledApplication.VersionNumber);
+        Python.PortNumber = 9001;
+
+        // Create and monitor the temp .py file
+        _tempPyFileMonitor = new TempPyFileMonitor();
+        Python.SuspendFilePath = _tempPyFileMonitor.CurrentFilePath;
 
         Python.ConnectExternalEvent = ExternalEvent.Create(new ConnectEventHandler());
         Python.TerminateExternalEvent = ExternalEvent.Create(new TerminateEventHandler());
@@ -100,11 +111,87 @@ public class ConnectorApplication : IExternalApplication
         
         Monitor.Dispose();
 
+        // Clean up temp file
+        _tempPyFileMonitor?.Dispose();
+
         return Result.Succeeded;
     }
 
     private static void OnApplicationInitialized(object sender, ApplicationInitializedEventArgs e)
     {
         Monitor.StartThread();
+    }
+
+    private class TempPyFileMonitor : IDisposable
+    {
+        private const string FileContent = "pass # Temporary proxy file for process suspension. Editing will have no affect";
+        private FileSystemWatcher _watcher;
+        private string _currentFilePath;
+        private bool _disposed;
+        private readonly object _lock = new();
+
+        public string CurrentFilePath => _currentFilePath;
+
+        public TempPyFileMonitor()
+        {
+            CreateAndWatchNewFile();
+        }
+
+        private void CreateAndWatchNewFile()
+        {
+            lock (_lock)
+            {
+                // Always use the same file name in the temp directory
+                string tempPath = Path.GetTempPath();
+                string tempFile = Path.Combine(tempPath, "suspend.py");
+                File.WriteAllText(tempFile, FileContent);
+                File.SetAttributes(tempFile, FileAttributes.ReadOnly);
+                _currentFilePath = tempFile;
+                Python.SuspendFilePath = tempFile;
+                Python.SuspendFileFolder = tempPath;
+
+                // Setup watcher
+                _watcher?.Dispose();
+                _watcher = new FileSystemWatcher(Path.GetDirectoryName(tempFile), Path.GetFileName(tempFile))
+                {
+                    NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size
+                };
+                _watcher.Changed += OnFileChanged;
+                _watcher.EnableRaisingEvents = true;
+            }
+        }
+
+        private void OnFileChanged(object sender, FileSystemEventArgs e)
+        {
+            lock (_lock)
+            {
+                _watcher.EnableRaisingEvents = false;
+                try
+                {
+                    // Remove read-only to allow deletion
+                    File.SetAttributes(_currentFilePath, FileAttributes.Normal);
+                    string oldFile = _currentFilePath;
+                    CreateAndWatchNewFile();
+                    try { File.Delete(oldFile); } catch { /* ignore */ }
+                }
+                finally
+                {
+                    _watcher.EnableRaisingEvents = true;
+                }
+            }
+        }
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            _watcher?.Dispose();
+            try
+            {
+                File.SetAttributes(_currentFilePath, FileAttributes.Normal);
+                File.Delete(_currentFilePath);
+            }
+            catch { /* ignore */ }
+        }
     }
 }
