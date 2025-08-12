@@ -46,12 +46,15 @@ def suspend_handler(sender, e):
 
 
 def run_script_handler(sender, e):
-    sys.path.append(r"C:\Users\hoyer\source\repos\fireschnupfen\PythonProject\commands\modelling")
-    if 'batch_set_wall_joins' in sys.modules:
-        import batch_set_wall_joins
-        importlib.reload(batch_set_wall_joins)
-    else:
-        import batch_set_wall_joins
+    uidoc = uiapp.ActiveUIDocument
+    if uidoc is not None:
+        setattr(main, "uidoc", uidoc)
+        setattr(main, "doc", uidoc.Document)
+        setattr(main, "sel", [uidoc.Document.GetElement(id) for id in
+                              uidoc.Selection.GetElementIds()])
+
+    import runpy
+    runpy.run_path(r"C:\Users\hoyer\source\repos\fireschnupfen\PythonProject\commands\modelling\batch_set_wall_joins.py", run_name="__main__")
 
 
 def terminate_handler(sender, e):

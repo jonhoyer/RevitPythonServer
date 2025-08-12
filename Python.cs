@@ -35,8 +35,8 @@ public class Python
 
     public static int PortNumber;
 
-    public string SuspendFileFolder;
-    public static string SuspendFilePath;
+    public static string SuspendFileFolder = @"C:\Users\hoyer\source\repos\fireschnupfen\PyCharmConnector\Scripts\";
+    public static string SuspendFilePath = @"C:\Users\hoyer\source\repos\fireschnupfen\PyCharmConnector\Scripts\suspend.py";
 
     public Python(string version)
     {

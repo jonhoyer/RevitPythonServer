@@ -9,18 +9,16 @@ namespace PyCharmConnector;
 
 public class ConnectorApplication : IExternalApplication
 {
-    private static readonly PortMonitor Monitor = new(9001);
+    private static readonly PortMonitor PortMonitor = new(9001);
+    private static readonly TempPyFileMonitor PyFileMonitor = new();
 
     internal static Python Python;
-
-    // Add monitor for temp .py file
-    private TempPyFileMonitor _tempPyFileMonitor;
 
     public Result OnStartup(UIControlledApplication app)
     {
         if (app.IsLateAddinLoading)
         {
-            Monitor.StartThread();
+            PortMonitor.StartThread();
         }
 
         app.ControlledApplication.ApplicationInitialized += OnApplicationInitialized;
@@ -28,13 +26,10 @@ public class ConnectorApplication : IExternalApplication
         Python = new(app.ControlledApplication.VersionNumber);
         Python.PortNumber = 9001;
 
-        // Create and monitor the temp .py file
-        _tempPyFileMonitor = new TempPyFileMonitor();
-        Python.SuspendFilePath = _tempPyFileMonitor.CurrentFilePath;
-
         Python.ConnectExternalEvent = ExternalEvent.Create(new ConnectEventHandler());
         Python.TerminateExternalEvent = ExternalEvent.Create(new TerminateEventHandler());
         Python.SuspendExternalEvent = ExternalEvent.Create(new SuspendEventHandler());
+        Python.RunScriptExternalEvent = ExternalEvent.Create(new RunScriptEventHandler());
 
         RibbonPanel ribbonPanel = app.CreateRibbonPanel("PyCharm Connector");
 
@@ -109,50 +104,35 @@ public class ConnectorApplication : IExternalApplication
         Python.TerminateExternalEvent.Dispose();
         Python.SuspendExternalEvent.Dispose();
         
-        Monitor.Dispose();
+        PortMonitor.Dispose();
 
-        // Clean up temp file
-        _tempPyFileMonitor?.Dispose();
+        PyFileMonitor?.Dispose();
 
         return Result.Succeeded;
     }
 
     private static void OnApplicationInitialized(object sender, ApplicationInitializedEventArgs e)
     {
-        Monitor.StartThread();
+        PortMonitor.StartThread();
     }
 
     private class TempPyFileMonitor : IDisposable
     {
         private const string FileContent = "pass # Temporary proxy file for process suspension. Editing will have no affect";
         private FileSystemWatcher _watcher;
-        private string _currentFilePath;
         private bool _disposed;
         private readonly object _lock = new();
 
-        public string CurrentFilePath => _currentFilePath;
-
         public TempPyFileMonitor()
-        {
-            CreateAndWatchNewFile();
-        }
-
-        private void CreateAndWatchNewFile()
         {
             lock (_lock)
             {
-                // Always use the same file name in the temp directory
-                string tempPath = Path.GetTempPath();
-                string tempFile = Path.Combine(tempPath, "suspend.py");
-                File.WriteAllText(tempFile, FileContent);
-                File.SetAttributes(tempFile, FileAttributes.ReadOnly);
-                _currentFilePath = tempFile;
-                Python.SuspendFilePath = tempFile;
-                Python.SuspendFileFolder = tempPath;
+                File.SetAttributes(Python.SuspendFilePath, FileAttributes.Normal);
+                File.WriteAllText(Python.SuspendFilePath, FileContent);
+                File.SetAttributes(Python.SuspendFilePath, FileAttributes.ReadOnly);
 
-                // Setup watcher
                 _watcher?.Dispose();
-                _watcher = new FileSystemWatcher(Path.GetDirectoryName(tempFile), Path.GetFileName(tempFile))
+                _watcher = new FileSystemWatcher(Path.GetDirectoryName(Python.SuspendFilePath), Path.GetFileName(Python.SuspendFilePath))
                 {
                     NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size
                 };
@@ -168,11 +148,9 @@ public class ConnectorApplication : IExternalApplication
                 _watcher.EnableRaisingEvents = false;
                 try
                 {
-                    // Remove read-only to allow deletion
-                    File.SetAttributes(_currentFilePath, FileAttributes.Normal);
-                    string oldFile = _currentFilePath;
-                    CreateAndWatchNewFile();
-                    try { File.Delete(oldFile); } catch { /* ignore */ }
+                    File.SetAttributes(Python.SuspendFilePath, FileAttributes.Normal);
+                    File.WriteAllText(Python.SuspendFilePath, FileContent);
+                    File.SetAttributes(Python.SuspendFilePath, FileAttributes.ReadOnly);
                 }
                 finally
                 {
@@ -186,12 +164,6 @@ public class ConnectorApplication : IExternalApplication
             if (_disposed) return;
             _disposed = true;
             _watcher?.Dispose();
-            try
-            {
-                File.SetAttributes(_currentFilePath, FileAttributes.Normal);
-                File.Delete(_currentFilePath);
-            }
-            catch { /* ignore */ }
         }
     }
 }
