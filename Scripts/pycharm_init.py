@@ -53,8 +53,12 @@ def run_script_handler(sender, e):
         setattr(main, "sel", [uidoc.Document.GetElement(id) for id in
                               uidoc.Selection.GetElementIds()])
 
-    import runpy
-    runpy.run_path(r"C:\Users\hoyer\source\repos\fireschnupfen\PythonProject\commands\modelling\batch_set_wall_joins.py", run_name="__main__")
+    if python.RunScriptPath != "":
+        import runpy
+        try:
+            runpy.run_path(python.RunScriptPath, run_name="__main__")
+        except:
+            pass
 
 
 def terminate_handler(sender, e):

@@ -38,6 +38,8 @@ public class Python
     public static string SuspendFileFolder = @"C:\Users\hoyer\source\repos\fireschnupfen\PyCharmConnector\Scripts\";
     public static string SuspendFilePath = @"C:\Users\hoyer\source\repos\fireschnupfen\PyCharmConnector\Scripts\suspend.py";
 
+    public static string RunScriptPath = "";
+
     public Python(string version)
     {
         Environment.SetEnvironmentVariable(
@@ -72,7 +74,7 @@ public class Python
     
     public void Settrace(UIApplication uiApp)
     {
-        _initModule = Py.Import("init");
+        _initModule = Py.Import("pycharm_init");
         _initModule.Set("python", this);
         _initModule.Set("uiapp", uiApp);
         _initModule.settrace();

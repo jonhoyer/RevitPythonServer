@@ -1,8 +1,11 @@
 ﻿using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI;
 using PyCharmConnector.ExternalEventHandler;
+using Python.Runtime;
 using System;
 using System.IO;
+using System.Net;
+using System.Net.Sockets;
 using System.Threading;
 
 namespace PyCharmConnector;
@@ -20,6 +23,10 @@ public class ConnectorApplication : IExternalApplication
         {
             PortMonitor.StartThread();
         }
+
+        Thread serverThread = new Thread(() => StartServerLoop(5000));
+        serverThread.IsBackground = true;  // so it won’t block shutdown
+        serverThread.Start();
 
         app.ControlledApplication.ApplicationInitialized += OnApplicationInitialized;
 
@@ -114,6 +121,38 @@ public class ConnectorApplication : IExternalApplication
     private static void OnApplicationInitialized(object sender, ApplicationInitializedEventArgs e)
     {
         PortMonitor.StartThread();
+    }
+
+    private static void StartServerLoop(int port)
+    {
+        TcpListener listener = new TcpListener(IPAddress.Loopback, port);
+        listener.Start();
+        Console.WriteLine($"[.NET] Python server listening on port {port}...");
+
+        while (true)
+        {
+            using var client = listener.AcceptTcpClient();
+            Console.WriteLine("[.NET] Client connected");
+
+            using var reader = new StreamReader(client.GetStream());
+            string code = reader.ReadToEnd();
+
+            Console.WriteLine("[.NET] Received Python code:");
+            Console.WriteLine(code);
+
+            try
+            {
+                Python.RunScriptPath = code;
+                Python.RunScriptExternalEvent.Raise();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("[.NET] Error while executing Python code:");
+                Console.WriteLine(ex);
+            }
+
+            Console.WriteLine("[.NET] Execution finished.\n");
+        }
     }
 
     private class TempPyFileMonitor : IDisposable
