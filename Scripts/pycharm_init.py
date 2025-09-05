@@ -57,7 +57,7 @@ def run_script_handler(sender, e):
         import runpy
         try:
             runpy.run_path(python.RunScriptPath, run_name="__main__")
-        except:
+        except Exception as ex:
             pass
 
 

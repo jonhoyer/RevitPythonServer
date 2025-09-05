@@ -13,9 +13,9 @@ public class Python
 {
     private static readonly string UserFolder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     private static readonly string PathToScripts = @$"C:\Users\hoyer\source\repos\fireschnupfen\PyCharmConnector\Scripts";
-    private static readonly string PathToProject = @$"C:\Users\hoyer\source\repos\fireschnupfen\PythonProject";
+    private static readonly string PathToProject = @$"C:\Users\hoyer\source\repos\fireschnupfen\PythonProject1";
     private static readonly string PathToPydevd = @$"C:\Users\hoyer\source\repos\fireschnupfen\pydevd-pycharm-revit\pydevd-pycharm";
-    private static readonly string PathToVenv = @$"{PathToProject}\venv\Lib\site-packages";
+    private static readonly string PathToVenv = @$"{PathToProject}\.venv\Lib\site-packages";
     private static readonly string PathToPython = @$"{UserFolder}\AppData\Local\Programs\Python\python-3.11.6-embed-amd64";
     
     private static List<AssemblyName> _assemblies = new();
@@ -46,10 +46,11 @@ public class Python
             "PYTHONHOME", 
             PathToPython, 
             EnvironmentVariableTarget.Process);
-        Environment.SetEnvironmentVariable(
-            "PYTHONPATH", 
-            $"{PathToPython};{Path.Combine(PathToPython, "Lib")};{Path.Combine(PathToPython, "DLLs")}",
-            EnvironmentVariableTarget.Process);
+
+        // Environment.SetEnvironmentVariable(
+        //     "PYTHONPATH", 
+        //     $"{PathToPython};{Path.Combine(PathToPython, "Lib")};{Path.Combine(PathToPython, "DLLs")}",
+        //     EnvironmentVariableTarget.Process);
         
         UpdateAssemblies(version);
         Runtime.PythonDLL = @$"{UserFolder}\AppData\Local\Programs\Python\python-3.11.6-embed-amd64\python311.dll";
