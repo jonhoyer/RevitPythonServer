@@ -1,11 +1,6 @@
 ﻿using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI;
 using PyCharmConnector.ExternalEventHandler;
-using Python.Runtime;
-using System;
-using System.IO;
-using System.Net;
-using System.Net.Sockets;
 using System.Threading;
 
 namespace PyCharmConnector;
@@ -24,7 +19,7 @@ public class ConnectorApplication : IExternalApplication
             PortMonitor.StartThread();
         }
 
-        Thread serverThread = new Thread(() => StartServerLoop(5000));
+        Thread serverThread = new Thread(() => ServerLoop.Start(5000));
         serverThread.IsBackground = true;  // so it won’t block shutdown
         serverThread.Start();
 
@@ -36,7 +31,7 @@ public class ConnectorApplication : IExternalApplication
         Python.ConnectExternalEvent = ExternalEvent.Create(new ConnectEventHandler());
         Python.TerminateExternalEvent = ExternalEvent.Create(new TerminateEventHandler());
         Python.SuspendExternalEvent = ExternalEvent.Create(new SuspendEventHandler());
-        Python.RunScriptExternalEvent = ExternalEvent.Create(new RunScriptEventHandler());
+        Python.RunScriptExternalEvent = ExternalEvent.Create(new ExecPythonEventHandler());
 
         RibbonPanel ribbonPanel = app.CreateRibbonPanel("PyCharm Connector");
 
@@ -121,88 +116,5 @@ public class ConnectorApplication : IExternalApplication
     private static void OnApplicationInitialized(object sender, ApplicationInitializedEventArgs e)
     {
         PortMonitor.StartThread();
-    }
-
-    private static void StartServerLoop(int port)
-    {
-        TcpListener listener = new TcpListener(IPAddress.Loopback, port);
-        listener.Start();
-        Console.WriteLine($"[.NET] Python server listening on port {port}...");
-
-        while (true)
-        {
-            using var client = listener.AcceptTcpClient();
-            Console.WriteLine("[.NET] Client connected");
-
-            using var reader = new StreamReader(client.GetStream());
-            string code = reader.ReadToEnd();
-
-            Console.WriteLine("[.NET] Received Python code:");
-            Console.WriteLine(code);
-
-            try
-            {
-                Python.RunScriptPath = code;
-                Python.RunScriptExternalEvent.Raise();
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("[.NET] Error while executing Python code:");
-                Console.WriteLine(ex);
-            }
-
-            Console.WriteLine("[.NET] Execution finished.\n");
-        }
-    }
-
-    private class TempPyFileMonitor : IDisposable
-    {
-        private const string FileContent = "pass # Temporary proxy file for process suspension. Editing will have no affect";
-        private FileSystemWatcher _watcher;
-        private bool _disposed;
-        private readonly object _lock = new();
-
-        public TempPyFileMonitor()
-        {
-            lock (_lock)
-            {
-                File.SetAttributes(Python.SuspendFilePath, FileAttributes.Normal);
-                File.WriteAllText(Python.SuspendFilePath, FileContent);
-                File.SetAttributes(Python.SuspendFilePath, FileAttributes.ReadOnly);
-
-                _watcher?.Dispose();
-                _watcher = new FileSystemWatcher(Path.GetDirectoryName(Python.SuspendFilePath), Path.GetFileName(Python.SuspendFilePath))
-                {
-                    NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size
-                };
-                _watcher.Changed += OnFileChanged;
-                _watcher.EnableRaisingEvents = true;
-            }
-        }
-
-        private void OnFileChanged(object sender, FileSystemEventArgs e)
-        {
-            lock (_lock)
-            {
-                _watcher.EnableRaisingEvents = false;
-                try
-                {
-                    File.SetAttributes(Python.SuspendFilePath, FileAttributes.Normal);
-                    File.WriteAllText(Python.SuspendFilePath, FileContent);
-                    File.SetAttributes(Python.SuspendFilePath, FileAttributes.ReadOnly);
-                }
-                finally
-                {
-                    _watcher.EnableRaisingEvents = true;
-                }
-            }
-        }
-
-        public void Dispose()
-        {
-            if (_disposed) return;
-            _disposed = true;
-            _watcher?.Dispose();
-        }
     }
 }
