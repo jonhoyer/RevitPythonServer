@@ -1,9 +1,7 @@
-using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using Newtonsoft.Json.Linq;
 using Python.Runtime;
 using System;
-using System.IO;
 using System.Net.Sockets;
 using System.Text;
 
@@ -34,8 +32,10 @@ public class ExecPythonEventHandler : IExternalEventHandler
 
                 // Python print redirection
                 dynamic sys = Py.Import("sys");
-                sys.stdout = new SocketWriter(stream);
-                sys.stderr = new SocketWriter(stream);
+                // sys.stdout = new SocketWriter(stream);
+                // sys.stderr = new SocketWriter(stream);
+
+                sys.path.append("C:/Program Files/JetBrains/PyCharm 2024.3.6/plugins/python-ce/helpers/pycharm/");
 
                 // TODO check if variables are present, if doc is opened
                 dynamic main = Py.Import("main");
@@ -65,18 +65,7 @@ public class ExecPythonEventHandler : IExternalEventHandler
 
                         // Run the file properly
                         dynamic runpy = Py.Import("runpy");
-                        runpy.run_path(filename, run_name: "__main__");
-                        exitCode = 0;
-                    }
-                    else if (command == "pytest")
-                    {
-                        dynamic pytest = Py.Import("pytest");
-                        pytest.args = new PyList();
-                        foreach (var arg in msg["args"]!.ToObject<string[]>())
-                        {
-                            pytest.args.append(arg);
-                        }
-                        exitCode = pytest.main(pytest.args);
+                        exitCode = runpy.run_path(filename, run_name: "__main__"); ;
                     }
                 }
                 catch (Exception ex)
