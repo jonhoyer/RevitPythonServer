@@ -17,7 +17,7 @@ public class Python
     private static readonly string UserFolder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     private static readonly string PathToScripts = @$"C:\Users\hoyer\source\repos\fireschnupfen\PyCharmConnector\Scripts";
     private static readonly string PathToPydevd = @$"C:\Users\hoyer\source\repos\fireschnupfen\pydevd-pycharm-revit\pydevd-pycharm";
-    private static readonly string PathToPython = @$"{UserFolder}\AppData\Local\Programs\Python\Python313";
+    private static readonly string PathToPython = @$"{UserFolder}\AppData\Local\Programs\Python\Python312";
     
     private static List<AssemblyName> _assemblies = new();
 
@@ -54,7 +54,7 @@ public class Python
             EnvironmentVariableTarget.Process);
         
         UpdateAssemblies(version);
-        Runtime.PythonDLL = @$"{UserFolder}\AppData\Local\Programs\Python\Python313\python313.dll";
+        Runtime.PythonDLL = @$"{PathToPython}\python312.dll";
         PythonEngine.Initialize();
         _threadPointer = PythonEngine.BeginAllowThreads();
             

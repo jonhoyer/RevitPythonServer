@@ -2,7 +2,9 @@ using Autodesk.Revit.UI;
 using Newtonsoft.Json.Linq;
 using Python.Runtime;
 using System;
+using System.Linq;
 using System.Net.Sockets;
+using System.Reflection;
 using System.Text;
 
 namespace PyCharmConnector.ExternalEventHandler;
@@ -13,8 +15,6 @@ public class ExecPythonEventHandler : IExternalEventHandler
 
     public void Execute(UIApplication app)
     {
-        var uidoc = app.ActiveUIDocument;
-        var doc = uidoc.Document;
 
         using var client = ExecPythonEventHandler.client;
         using var stream = client.GetStream();
@@ -32,19 +32,26 @@ public class ExecPythonEventHandler : IExternalEventHandler
 
                 // Python print redirection
                 dynamic sys = Py.Import("sys");
-                // sys.stdout = new SocketWriter(stream);
-                // sys.stderr = new SocketWriter(stream);
+                sys.stdout = new SocketWriter(stream);
+                sys.stderr = new SocketWriter(stream);
 
                 sys.path.append("C:/Program Files/JetBrains/PyCharm 2024.3.6/plugins/python-ce/helpers/pycharm/");
-
+                
                 // TODO check if variables are present, if doc is opened
                 dynamic main = Py.Import("main");
-                main.uidoc = uidoc;
-                main.doc = doc;
-                main.sel = new PyList();
-                foreach (var id in uidoc.Selection.GetElementIds())
+
+                if (app.ActiveUIDocument is { } uidoc)
                 {
-                    main.sel.append(doc.GetElement(id));
+                    main.uidoc = uidoc;
+                    if (uidoc.Document is { } doc)
+                    {
+                        main.doc = doc;
+                        main.sel = new PyList();
+                        foreach (var id in uidoc.Selection.GetElementIds())
+                        {
+                            main.sel.append(doc.GetElement(id));
+                        }
+                    }
                 }
 
                 int exitCode = 0;
@@ -65,7 +72,26 @@ public class ExecPythonEventHandler : IExternalEventHandler
 
                         // Run the file properly
                         dynamic runpy = Py.Import("runpy");
-                        exitCode = runpy.run_path(filename, run_name: "__main__"); ;
+                        runpy.run_path(filename, run_name: "__main__");
+                    }
+                    else if (command == "pytest")
+                    {
+                        string filename = msg["filename"]!.ToObject<string>();
+                        string methodname = msg["methodname"]!.ToObject<string>();
+
+                        // dynamic pytest = Py.Import("pytest");
+                        // pytest.args = new PyList();
+                        // pytest.args.append(testname);
+                        // pytest.args.append("-v");
+                        // dynamic result = pytest.main(pytest.args);
+
+                        sys.path.append(new PyString("C:\\Users\\hoyer\\source\\repos\\fireschnupfen\\PythonProject1\\test\\"));
+                        dynamic module = Py.Import("py_test");
+                        using (PyObject pyMethod = module.GetAttr(methodname))
+                        {
+                            dynamic result = pyMethod.Invoke();
+                            // Do something with result
+                        }
                     }
                 }
                 catch (Exception ex)
