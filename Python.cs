@@ -18,8 +18,9 @@ public class Python
     private static readonly string PathToScripts = @$"C:\Users\hoyer\source\repos\fireschnupfen\PyCharmConnector\Scripts";
     private static readonly string PathToPydevd = @$"C:\Users\hoyer\source\repos\fireschnupfen\pydevd-pycharm-revit\pydevd-pycharm";
     private static readonly string PathToPython = @$"{UserFolder}\AppData\Local\Programs\Python\Python312";
-    
-    private static List<AssemblyName> _assemblies = new();
+
+    public static string SuspendFileFolder = @"C:\Users\hoyer\source\repos\fireschnupfen\PyCharmConnector\Scripts\";
+    public static string SuspendFilePath = @"C:\Users\hoyer\source\repos\fireschnupfen\PyCharmConnector\Scripts\suspend.py";
 
     public ExternalEvent ConnectExternalEvent;
     public ExternalEvent SuspendExternalEvent;
@@ -32,12 +33,7 @@ public class Python
     
     private static dynamic _initModule;
     private static IntPtr _threadPointer;
-
-
     public static int PortNumber;
-
-    public static string SuspendFileFolder = @"C:\Users\hoyer\source\repos\fireschnupfen\PyCharmConnector\Scripts\";
-    public static string SuspendFilePath = @"C:\Users\hoyer\source\repos\fireschnupfen\PyCharmConnector\Scripts\suspend.py";
 
     public static string RunScriptPath = "";
 
@@ -53,7 +49,8 @@ public class Python
             $"{PathToPython};{Path.Combine(PathToPython, "Lib")};{Path.Combine(PathToPython, "DLLs")}",
             EnvironmentVariableTarget.Process);
         
-        UpdateAssemblies(version);
+        // UpdateAssemblies(version);
+
         Runtime.PythonDLL = @$"{PathToPython}\python312.dll";
         PythonEngine.Initialize();
         _threadPointer = PythonEngine.BeginAllowThreads();
@@ -96,6 +93,8 @@ public class Python
     {
         TerminateEvent?.Invoke(uiApp, EventArgs.Empty);
     }
+
+    private static List<AssemblyName> _assemblies = new();
 
     public static bool UpdateAssemblies(string version)
     {

@@ -7,7 +7,8 @@ namespace PyCharmConnector;
 
 public class ConnectorApplication : IExternalApplication
 {
-    private static readonly PortMonitor PortMonitor = new(9001);
+    private static readonly ServerMonitor ServerMonitor = new(9001);
+    private static readonly ServerLoop ServerLoop = new(5000);
     private static readonly TempPyFileMonitor PyFileMonitor = new();
 
     internal static Python Python;
@@ -16,12 +17,9 @@ public class ConnectorApplication : IExternalApplication
     {
         if (app.IsLateAddinLoading)
         {
-            PortMonitor.StartThread();
+            ServerMonitor.Start();
+            ServerLoop.Start();
         }
-
-        Thread serverThread = new Thread(() => ServerLoop.Start(5000));
-        serverThread.IsBackground = true;  // so it won’t block shutdown
-        serverThread.Start();
 
         app.ControlledApplication.ApplicationInitialized += OnApplicationInitialized;
 
@@ -32,68 +30,6 @@ public class ConnectorApplication : IExternalApplication
         Python.TerminateExternalEvent = ExternalEvent.Create(new TerminateEventHandler());
         Python.SuspendExternalEvent = ExternalEvent.Create(new SuspendEventHandler());
         Python.RunScriptExternalEvent = ExternalEvent.Create(new ExecPythonEventHandler());
-
-        RibbonPanel ribbonPanel = app.CreateRibbonPanel("PyCharm Connector");
-
-        // Register external command for suspending
-        var suspendPbd = new PushButtonData(
-            "SuspendPython",
-            "Suspend Python",
-            System.Reflection.Assembly.GetExecutingAssembly().Location,
-            "PyCharmConnector.SuspendPythonCommand"
-        );
-
-        // Register external command for connecting
-        var connectPbd = new PushButtonData(
-            "ConnectPython",
-            "Connect Python",
-            System.Reflection.Assembly.GetExecutingAssembly().Location,
-            "PyCharmConnector.ConnectPythonCommand"
-        );
-
-        // Register external command for connecting
-        var executePbd = new PushButtonData(
-            "ExecutePython",
-            "Execute Python",
-            System.Reflection.Assembly.GetExecutingAssembly().Location,
-            "PyCharmConnector.ExecutePythonCommand"
-        );
-
-        // Set embedded image for the button
-        var assembly = System.Reflection.Assembly.GetExecutingAssembly();
-        using (var stream = assembly.GetManifestResourceStream("PyCharmConnector.Resources.pycharm-32.png"))
-        {
-            if (stream != null)
-            {
-                var bitmap = new System.Windows.Media.Imaging.PngBitmapDecoder(
-                    stream,
-                    System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat,
-                    System.Windows.Media.Imaging.BitmapCacheOption.OnLoad
-                );
-                suspendPbd.LargeImage = bitmap.Frames[0];
-                connectPbd.LargeImage = bitmap.Frames[0];
-                executePbd.LargeImage = bitmap.Frames[0];
-            }
-        }
-
-        using (var stream = assembly.GetManifestResourceStream("PyCharmConnector.Resources.pycharm-16.png"))
-        {
-            if (stream != null)
-            {
-                var bitmap = new System.Windows.Media.Imaging.PngBitmapDecoder(
-                    stream,
-                    System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat,
-                    System.Windows.Media.Imaging.BitmapCacheOption.OnLoad
-                );
-                suspendPbd.Image = bitmap.Frames[0];
-                connectPbd.Image = bitmap.Frames[0];
-                executePbd.Image = bitmap.Frames[0];
-            }
-        }
-
-        ribbonPanel.AddItem(suspendPbd);
-        ribbonPanel.AddItem(connectPbd);
-        ribbonPanel.AddItem(executePbd);
 
         return Result.Succeeded;
     }
@@ -106,8 +42,8 @@ public class ConnectorApplication : IExternalApplication
         Python.TerminateExternalEvent.Dispose();
         Python.SuspendExternalEvent.Dispose();
         
-        PortMonitor.Dispose();
-
+        ServerMonitor?.Dispose();
+        ServerLoop?.Dispose();
         PyFileMonitor?.Dispose();
 
         return Result.Succeeded;
@@ -115,6 +51,7 @@ public class ConnectorApplication : IExternalApplication
 
     private static void OnApplicationInitialized(object sender, ApplicationInitializedEventArgs e)
     {
-        PortMonitor.StartThread();
+        ServerMonitor.Start();
+        ServerLoop.Start();
     }
 }

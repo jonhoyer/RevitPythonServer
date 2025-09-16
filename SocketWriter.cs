@@ -14,7 +14,7 @@ public class SocketWriter
     {
         if (string.IsNullOrEmpty(text)) return;
         var data = Encoding.UTF8.GetBytes(text);
-        _stream.Write(data, 0, data.Length);
+        // _stream.Write(data, 0, data.Length);
         _stream.Flush();
     }
 

@@ -6,6 +6,7 @@ using System.Linq;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Text;
+using Newtonsoft.Json;
 
 namespace PyCharmConnector.ExternalEventHandler;
 
@@ -79,19 +80,19 @@ public class ExecPythonEventHandler : IExternalEventHandler
                         string filename = msg["filename"]!.ToObject<string>();
                         string methodname = msg["methodname"]!.ToObject<string>();
 
-                        // dynamic pytest = Py.Import("pytest");
-                        // pytest.args = new PyList();
-                        // pytest.args.append(testname);
-                        // pytest.args.append("-v");
-                        // dynamic result = pytest.main(pytest.args);
+                        dynamic pytest = Py.Import("pytest");
+                        pytest.args = new PyList();
+                        pytest.args.append($"{filename}::{methodname}");
+                        pytest.args.append("-v");
+                        exitCode = pytest.main(pytest.args);
 
-                        sys.path.append(new PyString("C:\\Users\\hoyer\\source\\repos\\fireschnupfen\\PythonProject1\\test\\"));
-                        dynamic module = Py.Import("py_test");
-                        using (PyObject pyMethod = module.GetAttr(methodname))
-                        {
-                            dynamic result = pyMethod.Invoke();
-                            // Do something with result
-                        }
+                        // sys.path.append(new PyString("C:\\Users\\hoyer\\source\\repos\\fireschnupfen\\PythonProject1\\test\\"));
+                        // dynamic module = Py.Import("py_test");
+                        // using (PyObject pyMethod = module.GetAttr(methodname))
+                        // {
+                        //     dynamic result = pyMethod.Invoke();
+                        //     // Do something with result
+                        // }
                     }
                 }
                 catch (Exception ex)
@@ -103,9 +104,14 @@ public class ExecPythonEventHandler : IExternalEventHandler
                 }
 
                 // Send exit marker
-                var marker = $"[EXIT_CODE:{exitCode}]\n";
-                var markerBytes = Encoding.UTF8.GetBytes(marker);
-                stream.Write(markerBytes, 0, markerBytes.Length);
+                // var marker = $"[EXIT_CODE:{exitCode}]\n";
+                // var markerBytes = Encoding.UTF8.GetBytes(marker);
+                // stream.Write(markerBytes, 0, markerBytes.Length);
+
+                var responseObj = new { exitCode = exitCode, message = "Processed successfully" };
+                string responseJson = JsonConvert.SerializeObject(responseObj);
+                byte[] responseBytes = Encoding.UTF8.GetBytes(responseJson);
+                stream.Write(responseBytes, 0, responseBytes.Length);
             }
             catch (Exception e)
             {

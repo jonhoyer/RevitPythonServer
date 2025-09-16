@@ -25,7 +25,6 @@ def settrace():
     )
 
     python.SuspendEvent += suspend_handler
-    python.RunScriptEvent += run_script_handler
     python.TerminateEvent += terminate_handler
 
 
@@ -43,22 +42,6 @@ def suspend_handler(sender, e):
         importlib.reload(suspend)
     else:
         import suspend
-
-
-def run_script_handler(sender, e):
-    uidoc = uiapp.ActiveUIDocument
-    if uidoc is not None:
-        setattr(main, "uidoc", uidoc)
-        setattr(main, "doc", uidoc.Document)
-        setattr(main, "sel", [uidoc.Document.GetElement(id) for id in
-                              uidoc.Selection.GetElementIds()])
-
-    if python.RunScriptPath != "":
-        import runpy
-        try:
-            runpy.run_path(python.RunScriptPath, run_name="__main__")
-        except Exception as ex:
-            pass
 
 
 def terminate_handler(sender, e):
