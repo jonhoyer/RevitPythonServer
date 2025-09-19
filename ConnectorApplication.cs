@@ -1,7 +1,6 @@
 ﻿using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI;
 using PyCharmConnector.ExternalEventHandler;
-using System.Threading;
 
 namespace PyCharmConnector;
 
@@ -10,6 +9,7 @@ public class ConnectorApplication : IExternalApplication
     private static readonly ServerMonitor ServerMonitor = new(9001);
     private static readonly ServerLoop ServerLoop = new(5000);
     private static readonly TempPyFileMonitor PyFileMonitor = new();
+    private static readonly PythonFileChangeMonitor FileChangedMonitor = new(Python.PathToProject);
 
     internal static Python Python;
 
@@ -19,6 +19,7 @@ public class ConnectorApplication : IExternalApplication
         {
             ServerMonitor.Start();
             ServerLoop.Start();
+            FileChangedMonitor.Start();
         }
 
         app.ControlledApplication.ApplicationInitialized += OnApplicationInitialized;
@@ -45,6 +46,7 @@ public class ConnectorApplication : IExternalApplication
         ServerMonitor?.Dispose();
         ServerLoop?.Dispose();
         PyFileMonitor?.Dispose();
+        FileChangedMonitor?.Dispose();
 
         return Result.Succeeded;
     }
@@ -53,5 +55,6 @@ public class ConnectorApplication : IExternalApplication
     {
         ServerMonitor.Start();
         ServerLoop.Start();
+        FileChangedMonitor.Start();
     }
 }

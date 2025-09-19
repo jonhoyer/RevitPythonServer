@@ -1,24 +1,24 @@
+using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Python.Runtime;
 using System;
-using System.Linq;
+using System.IO;
 using System.Net.Sockets;
-using System.Reflection;
 using System.Text;
-using Newtonsoft.Json;
 
 namespace PyCharmConnector.ExternalEventHandler;
 
 public class ExecPythonEventHandler : IExternalEventHandler
 {
     public static TcpClient client;
+    public static NetworkStream _stream;
 
     public void Execute(UIApplication app)
     {
-
         using var client = ExecPythonEventHandler.client;
-        using var stream = client.GetStream();
+        using var stream = _stream = client.GetStream();
 
         var buffer = new byte[8192];
         int bytesRead = stream.Read(buffer, 0, buffer.Length);
@@ -37,9 +37,11 @@ public class ExecPythonEventHandler : IExternalEventHandler
                 sys.stderr = new SocketWriter(stream);
 
                 sys.path.append("C:/Program Files/JetBrains/PyCharm 2024.3.6/plugins/python-ce/helpers/pycharm/");
-                
+                sys.path.append(Python.PathToProject);
+
                 // TODO check if variables are present, if doc is opened
                 dynamic main = Py.Import("main");
+                main.stream = stream;
 
                 if (app.ActiveUIDocument is { } uidoc)
                 {
@@ -79,20 +81,14 @@ public class ExecPythonEventHandler : IExternalEventHandler
                     {
                         string filename = msg["filename"]!.ToObject<string>();
                         string methodname = msg["methodname"]!.ToObject<string>();
-
                         dynamic pytest = Py.Import("pytest");
                         pytest.args = new PyList();
                         pytest.args.append($"{filename}::{methodname}");
-                        pytest.args.append("-v");
-                        exitCode = pytest.main(pytest.args);
-
-                        // sys.path.append(new PyString("C:\\Users\\hoyer\\source\\repos\\fireschnupfen\\PythonProject1\\test\\"));
-                        // dynamic module = Py.Import("py_test");
-                        // using (PyObject pyMethod = module.GetAttr(methodname))
-                        // {
-                        //     dynamic result = pyMethod.Invoke();
-                        //     // Do something with result
-                        // }
+                        pytest.args.append("-vv");
+                        pytest.args.append("--tb=long");
+                        pytest.args.append("-p");
+                        pytest.args.append("logreport");
+                        pytest.main(pytest.args);
                     }
                 }
                 catch (Exception ex)
@@ -103,15 +99,20 @@ public class ExecPythonEventHandler : IExternalEventHandler
                     exitCode = 1;
                 }
 
-                // Send exit marker
-                // var marker = $"[EXIT_CODE:{exitCode}]\n";
-                // var markerBytes = Encoding.UTF8.GetBytes(marker);
-                // stream.Write(markerBytes, 0, markerBytes.Length);
-
-                var responseObj = new { exitCode = exitCode, message = "Processed successfully" };
-                string responseJson = JsonConvert.SerializeObject(responseObj);
-                byte[] responseBytes = Encoding.UTF8.GetBytes(responseJson);
-                stream.Write(responseBytes, 0, responseBytes.Length);
+                var _msg = Comm.Message;
+                if (!string.IsNullOrEmpty(_msg))
+                {
+                    string responseJson = JsonConvert.SerializeObject(_msg);
+                    byte[] msgBytes = Encoding.UTF8.GetBytes(_msg);
+                    stream.Write(msgBytes, 0, msgBytes.Length);
+                }
+                else
+                {
+                    var responseObj = new { exitCode = 0, message = "Processed successfully" };
+                    string responseJson = JsonConvert.SerializeObject(responseObj);
+                    byte[] msgBytes = Encoding.UTF8.GetBytes(responseJson);
+                    stream.Write(msgBytes, 0, msgBytes.Length);
+                }
             }
             catch (Exception e)
             {

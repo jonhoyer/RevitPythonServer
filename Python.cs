@@ -12,7 +12,7 @@ namespace PyCharmConnector;
 public class Python
 {
     public static readonly string PathToProject = @$"C:\Users\hoyer\source\repos\fireschnupfen\PythonProject1";
-    public static readonly string PathToVenv = @$"{PathToProject}\.venv\Lib\site-packages";
+    public static readonly string PathToVenv = @$"{PathToProject}\venv\Lib\site-packages";
 
     private static readonly string UserFolder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     private static readonly string PathToScripts = @$"C:\Users\hoyer\source\repos\fireschnupfen\PyCharmConnector\Scripts";
