@@ -1,10 +1,8 @@
-using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Python.Runtime;
 using System;
-using System.IO;
 using System.Net.Sockets;
 using System.Text;
 
@@ -76,12 +74,18 @@ public class ExecPythonEventHandler : IExternalEventHandler
                         // Run the file properly
                         dynamic runpy = Py.Import("runpy");
                         runpy.run_path(filename, run_name: "__main__");
+
+                        var responseObj = new { exitCode = 0, message = "Processed successfully" };
+                        string responseJson = JsonConvert.SerializeObject(responseObj);
+                        byte[] msgBytes = Encoding.UTF8.GetBytes(responseJson);
+                        stream.Write(msgBytes, 0, msgBytes.Length);
                     }
                     else if (command == "pytest")
                     {
                         string filename = msg["filename"]!.ToObject<string>();
                         string methodname = msg["methodname"]!.ToObject<string>();
                         dynamic pytest = Py.Import("pytest");
+                        pytest.logreport = null;
                         pytest.args = new PyList();
                         pytest.args.append($"{filename}::{methodname}");
                         pytest.args.append("-vv");
@@ -89,6 +93,13 @@ public class ExecPythonEventHandler : IExternalEventHandler
                         pytest.args.append("-p");
                         pytest.args.append("logreport");
                         pytest.main(pytest.args);
+
+                        var logreport = (string)pytest.logreport;
+                        if (!string.IsNullOrEmpty(logreport))
+                        {
+                            byte[] msgBytes = Encoding.UTF8.GetBytes(logreport);
+                            stream.Write(msgBytes, 0, msgBytes.Length);
+                        }
                     }
                 }
                 catch (Exception ex)
@@ -97,21 +108,6 @@ public class ExecPythonEventHandler : IExternalEventHandler
                     var errBytes = Encoding.UTF8.GetBytes(errorMsg);
                     stream.Write(errBytes, 0, errBytes.Length);
                     exitCode = 1;
-                }
-
-                var _msg = Comm.Message;
-                if (!string.IsNullOrEmpty(_msg))
-                {
-                    string responseJson = JsonConvert.SerializeObject(_msg);
-                    byte[] msgBytes = Encoding.UTF8.GetBytes(_msg);
-                    stream.Write(msgBytes, 0, msgBytes.Length);
-                }
-                else
-                {
-                    var responseObj = new { exitCode = 0, message = "Processed successfully" };
-                    string responseJson = JsonConvert.SerializeObject(responseObj);
-                    byte[] msgBytes = Encoding.UTF8.GetBytes(responseJson);
-                    stream.Write(msgBytes, 0, msgBytes.Length);
                 }
             }
             catch (Exception e)
