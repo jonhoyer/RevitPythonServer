@@ -14,6 +14,8 @@ public class TerminateEventHandler : IExternalEventHandler
             {
                 dynamic pydevd = Py.Import("pydevd_pycharm");
                 pydevd.stoptrace();
+
+                app.Idling -= ConnectorApplication.Python.OnIdling;
             }
             catch (Exception e)
             {

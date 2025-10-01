@@ -29,7 +29,6 @@ public class ConnectorApplication : IExternalApplication
 
         Python.ConnectExternalEvent = ExternalEvent.Create(new ConnectEventHandler());
         Python.TerminateExternalEvent = ExternalEvent.Create(new TerminateEventHandler());
-        Python.SuspendExternalEvent = ExternalEvent.Create(new SuspendEventHandler());
         Python.RunScriptExternalEvent = ExternalEvent.Create(new RunEventHandler());
 
         return Result.Succeeded;
@@ -41,7 +40,7 @@ public class ConnectorApplication : IExternalApplication
         
         Python.ConnectExternalEvent.Dispose();
         Python.TerminateExternalEvent.Dispose();
-        Python.SuspendExternalEvent.Dispose();
+        Python.RunScriptExternalEvent.Dispose();
         
         ServerMonitor?.Dispose();
         ServerLoop?.Dispose();

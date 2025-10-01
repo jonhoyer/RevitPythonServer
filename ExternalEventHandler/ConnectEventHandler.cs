@@ -20,6 +20,8 @@ public class ConnectEventHandler : IExternalEventHandler
                 dynamic settrace = pydevd.settrace;
 
                 settrace(host: "localhost", port: Python.PortNumber, stdoutToServer: true, stderrToServer: true, suspend: true);
+
+                app.Idling += ConnectorApplication.Python.OnIdling;
             }
             catch (Exception e)
             {
