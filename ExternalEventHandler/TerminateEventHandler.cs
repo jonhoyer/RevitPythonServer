@@ -12,7 +12,8 @@ public class TerminateEventHandler : IExternalEventHandler
         {
             try
             {
-                ConnectorApplication.Python.InvokeTerminateEvent(app);
+                dynamic pydevd = Py.Import("pydevd_pycharm");
+                pydevd.stoptrace();
             }
             catch (Exception e)
             {

@@ -30,7 +30,7 @@ public class ConnectorApplication : IExternalApplication
         Python.ConnectExternalEvent = ExternalEvent.Create(new ConnectEventHandler());
         Python.TerminateExternalEvent = ExternalEvent.Create(new TerminateEventHandler());
         Python.SuspendExternalEvent = ExternalEvent.Create(new SuspendEventHandler());
-        Python.RunScriptExternalEvent = ExternalEvent.Create(new ExecPythonEventHandler());
+        Python.RunScriptExternalEvent = ExternalEvent.Create(new RunEventHandler());
 
         return Result.Succeeded;
     }

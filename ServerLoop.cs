@@ -34,7 +34,7 @@ public class ServerLoop
 
             while (true)
             {
-                ExecPythonEventHandler.client = listener.AcceptTcpClient();
+                RunEventHandler.client = listener.AcceptTcpClient();
                 ConnectorApplication.Python.RunScriptExternalEvent.Raise();
             }
         });

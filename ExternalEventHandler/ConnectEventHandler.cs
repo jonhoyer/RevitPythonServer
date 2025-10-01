@@ -12,7 +12,14 @@ public class ConnectEventHandler : IExternalEventHandler
         {
             try
             {
-                ConnectorApplication.Python.Settrace(app);
+                dynamic main = Py.Import("main");
+                main.Set("python", ConnectorApplication.Python);
+                main.Set("uiapp", app);
+
+                dynamic pydevd = Py.Import("pydevd_pycharm");
+                dynamic settrace = pydevd.settrace;
+
+                settrace(host: "localhost", port: Python.PortNumber, stdoutToServer: true, stderrToServer: true, suspend: true);
             }
             catch (Exception e)
             {

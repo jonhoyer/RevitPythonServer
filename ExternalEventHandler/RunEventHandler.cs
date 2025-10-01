@@ -8,14 +8,14 @@ using System.Text;
 
 namespace PyCharmConnector.ExternalEventHandler;
 
-public class ExecPythonEventHandler : IExternalEventHandler
+public class RunEventHandler : IExternalEventHandler
 {
     public static TcpClient client;
     public static NetworkStream _stream;
 
     public void Execute(UIApplication app)
     {
-        using var client = ExecPythonEventHandler.client;
+        using var client = RunEventHandler.client;
         using var stream = _stream = client.GetStream();
 
         var buffer = new byte[8192];

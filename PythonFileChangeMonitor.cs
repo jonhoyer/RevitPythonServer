@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 
-namespace PyCharmConnector.ExternalEventHandler
+namespace PyCharmConnector
 {
     public class PythonFileChangeMonitor : IDisposable
     {

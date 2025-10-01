@@ -26,10 +26,6 @@ public class Python
     public ExternalEvent SuspendExternalEvent;
     public ExternalEvent RunScriptExternalEvent;
     public ExternalEvent TerminateExternalEvent;
-
-    public event EventHandler SuspendEvent;
-    public event EventHandler RunScriptEvent;
-    public event EventHandler TerminateEvent;
     
     private static dynamic _initModule;
     private static IntPtr _threadPointer;
@@ -69,29 +65,6 @@ public class Python
     {
         PythonEngine.EndAllowThreads(_threadPointer);
         PythonEngine.Shutdown();
-    }
-    
-    public void Settrace(UIApplication uiApp)
-    {
-        _initModule = Py.Import("pycharm_init");
-        _initModule.Set("python", this);
-        _initModule.Set("uiapp", uiApp);
-        _initModule.settrace();
-    }
-    
-    public void InvokeSuspendEvent(UIApplication uiApp)
-    {
-        SuspendEvent?.Invoke(uiApp, EventArgs.Empty);
-    }
-
-    public void InvokeRunScriptEvent(UIApplication uiApp)
-    {
-        RunScriptEvent?.Invoke(uiApp, EventArgs.Empty);
-    }
-
-    public void InvokeTerminateEvent(UIApplication uiApp)
-    {
-        TerminateEvent?.Invoke(uiApp, EventArgs.Empty);
     }
 
     private static List<AssemblyName> _assemblies = new();
