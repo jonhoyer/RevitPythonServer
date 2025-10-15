@@ -81,13 +81,6 @@ public class Python
                 PyObject localDict = myModule.GetAttr("__dict__");
                 PythonEngine.Exec("pass", null, localDict);
 
-                // dynamic runpy = Py.Import("runpy");
-                // runpy.run_path(SuspendFilePath, run_name: "__main__");
-
-                // Py.Import("suspend");
-                // if (sys.modules.HasKey("suspend"))
-                //     sys.modules.__delitem__("suspend");
-
             }
             catch (Exception)
             {
