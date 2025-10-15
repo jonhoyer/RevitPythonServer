@@ -12,7 +12,7 @@ namespace PyCharmConnector;
 
 public class Python
 {
-    public static readonly string PathToProject = @$"C:\Users\hoyer\source\repos\fireschnupfen\PythonProject1";
+    public static readonly string PathToProject = @$"C:\Users\hoyer\source\repos\fireschnupfen\PythonProject";
     public static readonly string PathToVenv = @$"{PathToProject}\venv\Lib\site-packages";
 
     private static readonly string UserFolder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -90,31 +90,16 @@ public class Python
 
     private static List<AssemblyName> _assemblies = new();
 
-    public static bool UpdateAssemblies(string version)
+    public static void UpdateAssemblies(string path)
     {
 
         _assemblies = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetName()).ToList();
         
-        bool @return = false;
-
-        var assemblyFolder = version switch
-        {
-            "2022" => "C:\\Users\\hoyer\\AppData\\Roaming\\Autodesk\\Revit\\Addins\\2022",
-            "2023" => "C:\\Users\\hoyer\\AppData\\Roaming\\Autodesk\\Revit\\Addins\\2023",
-            "2024" => "C:\\Users\\hoyer\\AppData\\Roaming\\Autodesk\\Revit\\Addins\\2024",
-        };
-
-        var files = new DirectoryInfo(assemblyFolder).GetFiles("*.dll").
+        var files = new DirectoryInfo(path).GetFiles("*.dll").
             OrderBy(f => new Version(FileVersionInfo.GetVersionInfo(f.FullName).FileVersion));
 
         foreach (var file in files)
-        {
-            if (LoadAssemblyFile(file))
-            {
-                @return = true;
-            }
-        }
-        return @return;
+            LoadAssemblyFile(file);
     }
     
     private static bool LoadAssemblyFile(FileInfo file)
