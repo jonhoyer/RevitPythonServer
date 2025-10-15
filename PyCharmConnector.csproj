@@ -38,6 +38,9 @@
       <Private>False</Private>
     </Reference>
     <Reference Include="PresentationCore" />
+    <Reference Include="Python.Runtime">
+      <HintPath>..\pythonnet\pythonnet\runtime\Python.Runtime.dll</HintPath>
+    </Reference>
     <Reference Include="RevitAPI">
       <HintPath>..\..\..\..\..\..\Program Files\Autodesk\Revit 2022\RevitAPI.dll</HintPath>
       <HintPath>..\..\..\..\..\..\Program Files\Autodesk\Revit 2024\RevitAPI.dll</HintPath>
@@ -70,7 +73,6 @@
 
   <ItemGroup>
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
-    <PackageReference Include="pythonnet" Version="3.0.5" />
   </ItemGroup>
   <Target Name="CopyToRevitAddins" AfterTargets="Build">
   	<PropertyGroup>

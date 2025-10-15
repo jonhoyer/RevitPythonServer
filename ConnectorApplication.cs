@@ -20,6 +20,8 @@ public class ConnectorApplication : IExternalApplication
             ServerMonitor.Start();
             ServerLoop.Start();
             FileChangedMonitor.Start();
+
+            DllFileChangeMonitor.Start();
         }
 
         app.ControlledApplication.ApplicationInitialized += OnApplicationInitialized;
@@ -46,6 +48,8 @@ public class ConnectorApplication : IExternalApplication
         ServerLoop?.Dispose();
         PyFileMonitor?.Dispose();
         FileChangedMonitor?.Dispose();
+
+        DllFileChangeMonitor.Stop();
 
         return Result.Succeeded;
     }

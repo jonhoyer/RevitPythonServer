@@ -18,7 +18,7 @@ public class Python
     private static readonly string UserFolder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     private static readonly string PathToScripts = @$"C:\Users\hoyer\source\repos\fireschnupfen\PyCharmConnector\Scripts";
     private static readonly string PathToPydevd = @$"C:\Program Files\JetBrains\PyCharm 2024.3.6\debug-eggs\pydevd-pycharm";
-    private static readonly string PathToPython = @$"{UserFolder}\AppData\Local\Programs\Python\Python312";
+    private static readonly string PathToPython = @$"{UserFolder}\AppData\Local\Programs\Python\python-3.11.6-embed-amd64";
 
     public static string SuspendFileFolder = @"C:\Users\hoyer\source\repos\fireschnupfen\PyCharmConnector\Scripts\";
     public static string SuspendFilePath = @"C:\Users\hoyer\source\repos\fireschnupfen\PyCharmConnector\Scripts\suspend.py";
@@ -31,10 +31,15 @@ public class Python
     private static IntPtr _threadPointer;
     public static int PortNumber;
 
-    public static string RunScriptPath = "";
-
     private dynamic sys;
     private dynamic pydevd;
+
+    public bool ReferencedDllChanged;
+    public string AssembliesDirectoryPath
+    {
+        get => DllFileChangeMonitor.DirectoryPath;
+        set => DllFileChangeMonitor.DirectoryPath = value;
+    }
 
     public Python(string version)
     {
@@ -50,7 +55,7 @@ public class Python
         
         // UpdateAssemblies(version);
 
-        Runtime.PythonDLL = @$"{PathToPython}\python312.dll";
+        Runtime.PythonDLL = @$"{PathToPython}\python311.dll";
         PythonEngine.Initialize();
         _threadPointer = PythonEngine.BeginAllowThreads();
             
@@ -73,6 +78,14 @@ public class Python
 
     public void OnIdling(object sender, IdlingEventArgs e)
     {
+        if (ReferencedDllChanged)
+        {
+            PythonEngine.ShutdownLight();
+            PythonEngine.InitializeLight();
+        }
+
+        ReferencedDllChanged = false;
+
         using (Py.GIL())
         {
             try
@@ -80,58 +93,10 @@ public class Python
                 dynamic myModule = Py.Import("main");
                 PyObject localDict = myModule.GetAttr("__dict__");
                 PythonEngine.Exec("pass", null, localDict);
-
             }
             catch (Exception)
             {
             }
         }
-    }
-
-    private static List<AssemblyName> _assemblies = new();
-
-    public static void UpdateAssemblies(string path)
-    {
-
-        _assemblies = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetName()).ToList();
-        
-        var files = new DirectoryInfo(path).GetFiles("*.dll").
-            OrderBy(f => new Version(FileVersionInfo.GetVersionInfo(f.FullName).FileVersion));
-
-        foreach (var file in files)
-            LoadAssemblyFile(file);
-    }
-    
-    private static bool LoadAssemblyFile(FileInfo file)
-    {
-        var fileName = AssemblyName.GetAssemblyName(file.FullName);
-        var sameName = _assemblies.Where(a => a.Name == fileName.Name).ToList();
-        if (sameName.Any())
-        {
-            var sameCodeBase = sameName.Where(CompareCodeBase(fileName)).ToList();
-            if (sameCodeBase.Any())
-            {
-                var newest = sameCodeBase.OrderBy(a => a.Version).Last();
-                if (newest.Version >= fileName.Version)
-                {
-                    return false;
-                }
-            }
-        }
-
-        try
-        {
-            Assembly.Load(File.ReadAllBytes(file.FullName));
-        }
-        catch (Exception)
-        {
-        }
-            
-        return true;
-    }
-
-    private static Func<AssemblyName, bool> CompareCodeBase(AssemblyName name)
-    {
-        return compareName => name.CodeBase.Replace(".DLL", ".dll") == compareName.CodeBase.Replace(".DLL", ".dll");
     }
 }
