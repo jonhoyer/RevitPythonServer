@@ -38,6 +38,8 @@ public class RunEventHandler : IExternalEventHandler
                 // TODO check if variables are present, if doc is opened
                 dynamic main = Py.Import("main");
                 main.stream = stream;
+                
+                main.Set("python", ConnectorApplication.Python);
 
                 if (app.ActiveUIDocument is { } uidoc)
                 {
@@ -72,11 +74,18 @@ public class RunEventHandler : IExternalEventHandler
                             sys.argv.append(new PyString(arg));
                         }
 
-                        // Run the file properly
+                        (int exitCode, string message) responseObj;
                         dynamic runpy = Py.Import("runpy");
-                        runpy.run_path(filename, run_name: "__main__");
+                        try
+                        {
+                            runpy.run_path(filename, run_name: "__main__");
+                            responseObj = new() { exitCode = 0, message = "Processed successfully" };
+                        }
+                        catch
+                        {
+                            responseObj = new() { exitCode = 1, message = "Processed successfully" };
+                        }
 
-                        var responseObj = new { exitCode = 0, message = "Processed successfully" };
                         string responseJson = JsonConvert.SerializeObject(responseObj);
                         byte[] msgBytes = Encoding.UTF8.GetBytes(responseJson);
                         stream.Write(msgBytes, 0, msgBytes.Length);
@@ -108,10 +117,10 @@ public class RunEventHandler : IExternalEventHandler
                 }
                 catch (Exception ex)
                 {
-                    var errorMsg = $"[.NET Host Exception] {ex}\n";
-                    var errBytes = Encoding.UTF8.GetBytes(errorMsg);
-                    stream.Write(errBytes, 0, errBytes.Length);
-                    exitCode = 1;
+                    var responseObj = new { exitCode = 1, message = ex };
+                    string responseJson = JsonConvert.SerializeObject(responseObj);
+                    byte[] msgBytes = Encoding.UTF8.GetBytes(responseJson);
+                    stream.Write(msgBytes, 0, msgBytes.Length);
                 }
             }
             catch (Exception e)
