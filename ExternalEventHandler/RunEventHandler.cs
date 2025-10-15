@@ -31,8 +31,6 @@ public class RunEventHandler : IExternalEventHandler
 
                 // Python print redirection
                 dynamic sys = Py.Import("sys");
-                sys.stdout = new SocketWriter(stream);
-                sys.stderr = new SocketWriter(stream);
 
                 sys.path.append("C:/Program Files/JetBrains/PyCharm 2024.3.6/plugins/python-ce/helpers/pycharm/");
                 sys.path.append(Python.PathToProject);
@@ -60,6 +58,9 @@ public class RunEventHandler : IExternalEventHandler
                 {
                     if (command == "exec")
                     {
+                        sys.stdout = new SocketWriter(stream, 1);
+                        sys.stderr = new SocketWriter(stream, 2);
+
                         string filename = msg["filename"]!.ToString();
                         string[] args = msg["args"]!.ToObject<string[]>();
 
@@ -82,6 +83,9 @@ public class RunEventHandler : IExternalEventHandler
                     }
                     else if (command == "pytest")
                     {
+                        sys.stdout = new SilentSocketWriter(stream, 1);
+                        sys.stderr = new SilentSocketWriter(stream, 2);
+
                         string filename = msg["filename"]!.ToObject<string>();
                         string methodname = msg["methodname"]!.ToObject<string>();
                         dynamic pytest = Py.Import("pytest");
