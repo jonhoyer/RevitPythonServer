@@ -19,7 +19,7 @@ public class ConnectEventHandler : IExternalEventHandler
                 dynamic pydevd = Py.Import("pydevd_pycharm");
                 dynamic settrace = pydevd.settrace;
 
-                settrace(host: "localhost", port: Python.PortNumber, stdoutToServer: true, stderrToServer: true, suspend: true);
+                settrace(host: "localhost", port: Python.PortNumber, stdoutToServer: true, stderrToServer: true, suspend: false);
 
                 app.Idling += ConnectorApplication.Python.OnIdling;
             }
