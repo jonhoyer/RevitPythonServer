@@ -38,8 +38,6 @@ namespace PyCharmConnector
             _watcher.EnableRaisingEvents = true;
             _watcher.Changed += OnFileChanged;
             _watcher.Created += OnFileChanged;
-            // _watcher.Renamed += OnFileChanged;
-            // _watcher.Deleted += OnFileChanged;
         }
 
         public static void Stop()
@@ -49,8 +47,6 @@ namespace PyCharmConnector
                 _watcher.EnableRaisingEvents = false;
                 _watcher.Changed -= OnFileChanged;
                 _watcher.Created -= OnFileChanged;
-                // _watcher.Renamed -= OnFileChanged;
-                // _watcher.Deleted -= OnFileChanged;
                 _watcher.Dispose();
                 _watcher = null;
             }
@@ -59,39 +55,7 @@ namespace PyCharmConnector
         private static void OnFileChanged(object sender, FileSystemEventArgs e)
         {
             string changedFile = Path.GetFullPath(e.FullPath);
-
-            try
-            {
-                Assembly.Load(File.ReadAllBytes(changedFile));
-                ConnectorApplication.Python.ReferencedDllChanged = true;
-            }
-            catch (Exception)
-            {
-                ConnectorApplication.Python.ReferencedDllChanged = false;
-            }
-
-            if (ConnectorApplication.Python.ReferencedDllChanged)
-            {
-                using (Py.GIL())
-                {
-                    dynamic sys = Py.Import("sys");
-                    var keys = sys.modules.keys();
-                    foreach (PyObject key in keys)
-                    {
-                        dynamic module = sys.modules.get(key);
-
-                        if (module == null)
-                            continue;
-
-                        if (module.__dict__.__contains__("__file__")
-                            && module.__file__ == changedFile)
-                        {
-                            sys.modules.pop(key);
-                            break;
-                        }
-                    }
-                }
-            }
+            ConnectorApplication.Python.NewFiles.Add(new FileInfo(changedFile));
         }
 
         private static void TriggerChangeForAllDlls()
@@ -100,14 +64,7 @@ namespace PyCharmConnector
                 return;
             var dllFiles = Directory.GetFiles(_directoryPath, "*.dll", SearchOption.AllDirectories);
             foreach (var file in dllFiles)
-            {
-                var args = new FileSystemEventArgs(
-                    WatcherChangeTypes.Changed,
-                    Path.GetDirectoryName(file) ?? string.Empty,
-                    Path.GetFileName(file)
-                );
-                OnFileChanged(null, args);
-            }
+                ConnectorApplication.Python.NewFiles.Add(new FileInfo(file));
         }
     }
 }

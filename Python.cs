@@ -34,12 +34,15 @@ public class Python
     private dynamic sys;
     private dynamic pydevd;
 
-    public bool ReferencedDllChanged;
+
+    public HashSet<FileInfo> NewFiles = new();
+
     public string AssembliesDirectoryPath
     {
         get => DllFileChangeMonitor.DirectoryPath;
         set => DllFileChangeMonitor.DirectoryPath = value;
     }
+
 
     public Python(string version)
     {
@@ -78,13 +81,15 @@ public class Python
 
     public void OnIdling(object sender, IdlingEventArgs e)
     {
-        if (ReferencedDllChanged)
+        if (NewFiles is { Count: > 0 })
         {
+            UpdateAssemblies();
+
             PythonEngine.ShutdownLight();
             PythonEngine.InitializeLight();
         }
 
-        ReferencedDllChanged = false;
+        NewFiles = new();
 
         using (Py.GIL())
         {
@@ -98,5 +103,91 @@ public class Python
             {
             }
         }
+    }
+
+    public bool UpdateAssemblies()
+    {
+        bool @return = false;
+
+        var loadedFiles = new HashSet<FileInfo>();
+
+        var allFiles = new DirectoryInfo(AssembliesDirectoryPath).GetFiles("*.dll").ToHashSet();
+
+        if (NewFiles.Count > 0)
+            foreach (var file in allFiles)
+                if (LoadAssemblyFile(file, ref allFiles, ref NewFiles, ref loadedFiles))
+                    @return = true;
+
+        return @return;
+    }
+
+    public bool LoadAssemblyFile(FileInfo currentFile,
+        ref HashSet<FileInfo> allFiles,
+        ref HashSet<FileInfo> newFiles,
+        ref HashSet<FileInfo> loadedFiles)
+    {
+        bool load = false;
+
+        if (loadedFiles.Contains(currentFile)) 
+            return true;
+
+        if (newFiles.Contains(currentFile)) 
+            load = true;
+
+        var assembly = Assembly.Load(File.ReadAllBytes(currentFile.FullName));
+        foreach (var asmbName in assembly.GetReferencedAssemblies())
+        {
+            var dllName = $"{asmbName.Name}.dll";
+            if (loadedFiles.FirstOrDefault(f => f.Name == dllName) is { } lFile)
+            {
+                if (newFiles.Contains(lFile)) 
+                    load = true;
+                continue;
+            }
+
+            foreach (var file in allFiles)
+            {
+                if (file.Name == dllName)
+                {
+                    if (LoadAssemblyFile(file, ref allFiles, ref newFiles, ref loadedFiles)) load = true;
+                    break;
+                }
+            }
+        }
+
+        if (load)
+        {
+            try
+            {
+                Assembly.Load(File.ReadAllBytes(currentFile.FullName));
+            }
+            catch (Exception)
+            {
+            }
+
+            using (Py.GIL())
+            {
+                dynamic sys = Py.Import("sys");
+                var keys = sys.modules.keys();
+                foreach (PyObject key in keys)
+                {
+                    dynamic module = sys.modules.get(key);
+
+                    if (module == null)
+                        continue;
+
+                    if (module.__dict__.__contains__("__file__")
+                        && module.__file__ == currentFile.Name)
+                    {
+                        sys.modules.pop(key);
+                        break;
+                    }
+                }
+            }
+        }
+
+        loadedFiles.Add(currentFile);
+
+        return load;
     }
 }
