@@ -20,14 +20,20 @@ public class ConnectEventHandler : IExternalEventHandler
                 dynamic settrace = pydevd.settrace;
 
                 settrace(host: "localhost", port: Python.PortNumber, stdoutToServer: true, stderrToServer: true, suspend: false);
-
-                app.Idling += ConnectorApplication.Python.OnIdling;
             }
             catch (Exception e)
             {
                 Console.WriteLine(e);
             }
         }
+
+        // Create poll external event and start background thread that continuously raises it.
+        try
+        {
+            ConnectorApplication.Python.PollExternalEvent = ExternalEvent.Create(new PollEventHandler());
+            ConnectorApplication.Python.StartPollThread();
+        }
+        catch { /* ignore */ }
     }
 
     public string GetName()

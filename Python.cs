@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Threading;
 using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Events;
 using Python.Runtime;
@@ -27,28 +28,32 @@ public class Python
     public ExternalEvent SuspendExternalEvent;
     public ExternalEvent RunScriptExternalEvent;
     public ExternalEvent TerminateExternalEvent;
-    
+
     private static IntPtr _threadPointer;
     public static int PortNumber;
 
     private dynamic sys;
     private dynamic pydevd;
 
-
     public HashSet<FileInfo> NewFiles = new();
-
     public string AssembliesDirectoryPath
     {
         get => DllFileChangeMonitor.DirectoryPath;
         set => DllFileChangeMonitor.DirectoryPath = value;
     }
 
+    // New poll external event that will be raised from a background thread.
+    public ExternalEvent PollExternalEvent;
+    // Poll thread / cancellation
+    private Thread? _pollThread;
+    private CancellationTokenSource? _pollCancellation;
+    private const int PollIntervalMs = 100; // adjust as needed
 
     public Python(string version)
     {
         Environment.SetEnvironmentVariable(
-            "PYTHONHOME", 
-            PathToPython, 
+            "PYTHONHOME",
+            PathToPython,
             EnvironmentVariableTarget.Process);
 
         Environment.SetEnvironmentVariable(
@@ -73,13 +78,11 @@ public class Python
         }
     }
 
-    public void Dispose()
-    {
-        PythonEngine.EndAllowThreads(_threadPointer);
-        PythonEngine.Shutdown();
-    }
-
-    public void OnIdling(object sender, IdlingEventArgs e)
+    /// <summary>
+    /// Called from the background ExternalEvent handler (on the Revit/main thread) each time the external event is raised.
+    /// Put actions here that must run on the Revit API thread or need the Python GIL.
+    /// </summary>
+    public void OnExternalEventTick(UIApplication app)
     {
         if (NewFiles is { Count: > 0 })
         {
@@ -95,6 +98,9 @@ public class Python
         {
             try
             {
+                // dynamic runpy = Py.Import("runpy");
+                // runpy.run_path("C:\\Users\\hoyer\\source\\repos\\fireschnupfen\\PyCharmConnector\\Scripts\\suspend.py", run_name: "__main__");
+
                 dynamic myModule = Py.Import("main");
                 PyObject localDict = myModule.GetAttr("__dict__");
                 PythonEngine.Exec("pass", null, localDict);
@@ -103,6 +109,78 @@ public class Python
             {
             }
         }
+    }
+
+    public void StartPollThread()
+    {
+        if (_pollThread != null && _pollThread.IsAlive)
+            return;
+
+        _pollCancellation = new CancellationTokenSource();
+        var token = _pollCancellation.Token;
+
+        _pollThread = new Thread(() =>
+        {
+            while (!token.IsCancellationRequested)
+            {
+                try
+                {
+                    PollExternalEvent?.Raise();
+                }
+                catch
+                {
+                    // swallow any exceptions thrown when raising the event
+                }
+
+                try
+                {
+                    Thread.Sleep(PollIntervalMs);
+                }
+                catch (ThreadInterruptedException)
+                {
+                    break;
+                }
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "PyCharmConnector.PollThread"
+        };
+
+        _pollThread.Start();
+    }
+
+    public void StopPollThread()
+    {
+        try
+        {
+            _pollCancellation?.Cancel();
+
+            if (_pollThread != null && _pollThread.IsAlive)
+            {
+                // Give the thread a brief moment to finish cleanly
+                if (!_pollThread.Join(500))
+                {
+                    try { _pollThread.Interrupt(); } catch { }
+                }
+            }
+        }
+        catch
+        {
+            // ignore stop errors
+        }
+        finally
+        {
+            _pollThread = null;
+            _pollCancellation?.Dispose();
+            _pollCancellation = null;
+        }
+    }
+
+    public void Dispose()
+    {
+        PythonEngine.EndAllowThreads(_threadPointer);
+        PythonEngine.Shutdown();
     }
 
     public bool UpdateAssemblies()

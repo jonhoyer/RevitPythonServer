@@ -14,14 +14,20 @@ public class TerminateEventHandler : IExternalEventHandler
             {
                 dynamic pydevd = Py.Import("pydevd_pycharm");
                 pydevd.stoptrace();
-
-                app.Idling -= ConnectorApplication.Python.OnIdling;
             }
             catch (Exception e)
             {
                 Console.WriteLine(e);
             }
         }
+
+        try
+        {
+            // Stop poll thread first (it uses ExternalEvent)
+            ConnectorApplication.Python.StopPollThread();
+            ConnectorApplication.Python.PollExternalEvent?.Dispose();
+        }
+        catch { /* ignore */ }
     }
 
     public string GetName()
