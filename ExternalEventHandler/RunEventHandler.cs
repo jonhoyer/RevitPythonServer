@@ -100,6 +100,7 @@ public class RunEventHandler : IExternalEventHandler
                         dynamic pytest = Py.Import("pytest");
                         pytest.logreport = null;
                         pytest.args = new PyList();
+                        pytest.args.append($"--rootdir={Python.PathToProject}");
                         pytest.args.append($"{filename}::{methodname}");
                         pytest.args.append("-vv");
                         pytest.args.append("--tb=long");
