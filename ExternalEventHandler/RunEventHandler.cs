@@ -106,6 +106,10 @@ public class RunEventHandler : IExternalEventHandler
                         pytest.args.append("--tb=long");
                         pytest.args.append("-p");
                         pytest.args.append("logreport");
+
+                        dynamic decorator = Py.Import("test_decorator");
+                        decorator.IS_INSIDE_REVIT = true;
+
                         pytest.main(pytest.args);
 
                         var logreport = (string)pytest.logreport;
