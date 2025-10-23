@@ -13,7 +13,15 @@ namespace PyCharmConnector
 
         public PythonFileChangeMonitor(string projectPath)
         {
-            _projectPath = projectPath;
+            if (string.IsNullOrWhiteSpace(projectPath))
+                throw new ArgumentException("projectPath must not be null, empty or whitespace.", nameof(projectPath));
+
+            string fullPath = Path.GetFullPath(projectPath);
+
+            if (!Directory.Exists(fullPath))
+                throw new DirectoryNotFoundException($"The project directory does not exist: {fullPath}");
+
+            _projectPath = fullPath;
             _watcher = new FileSystemWatcher(_projectPath, "*.py")
             {
                 IncludeSubdirectories = true,

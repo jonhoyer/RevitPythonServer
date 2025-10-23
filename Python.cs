@@ -19,7 +19,7 @@ public class Python
     private static readonly string UserFolder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     private static readonly string PathToScripts = @$"C:\Users\hoyer\source\repos\fireschnupfen\PyCharmConnector\Scripts";
     private static readonly string PathToPydevd = @$"C:\Program Files\JetBrains\PyCharm 2024.3.6\debug-eggs\pydevd-pycharm";
-    private static readonly string PathToPython = @$"{UserFolder}\AppData\Local\Programs\Python\python-3.11.6-embed-amd64";
+    private static readonly string PathToPython = @$"{UserFolder}\AppData\Local\Programs\Python\Python313";
 
     public static string SuspendFileFolder = @"C:\Users\hoyer\source\repos\fireschnupfen\PyCharmConnector\Scripts\";
     public static string SuspendFilePath = @"C:\Users\hoyer\source\repos\fireschnupfen\PyCharmConnector\Scripts\suspend.py";
@@ -63,7 +63,7 @@ public class Python
         
         // UpdateAssemblies(version);
 
-        Runtime.PythonDLL = @$"{PathToPython}\python311.dll";
+        Runtime.PythonDLL = @$"{PathToPython}\python313.dll";
         PythonEngine.Initialize();
         _threadPointer = PythonEngine.BeginAllowThreads();
             
