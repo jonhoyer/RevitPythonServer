@@ -1,10 +1,15 @@
+using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Python.Runtime;
 using System;
+using System.ComponentModel.Design;
+using System.IO;
+using System.Linq;
 using System.Net.Sockets;
 using System.Text;
+using System.Windows.Input;
 
 namespace PyCharmConnector.ExternalEventHandler;
 
@@ -74,21 +79,62 @@ public class RunEventHandler : IExternalEventHandler
                             sys.argv.append(new PyString(arg));
                         }
 
-                        (int exitCode, string message) responseObj;
-                        dynamic runpy = Py.Import("runpy");
-                        try
+                        if (ConnectorApplication.ServerMonitor.IsConnected)
                         {
-                            runpy.run_path(filename, run_name: "__main__");
-                            responseObj = new() { exitCode = 0, message = "Processed successfully" };
-                        }
-                        catch
-                        {
-                            responseObj = new() { exitCode = 1, message = "Processed successfully" };
-                        }
+                            var keys = sys.modules.keys();
+                            if (sys.modules.__contains__("pydevd_trace"))
+                                sys.modules.pop("pydevd_trace");
 
-                        string responseJson = JsonConvert.SerializeObject(responseObj);
-                        byte[] msgBytes = Encoding.UTF8.GetBytes(responseJson);
-                        stream.Write(msgBytes, 0, msgBytes.Length);
+                            var code = File.ReadAllText(filename); 
+                            var fileAdjusted = true;
+                            string import = "import pydevd_trace; ";
+                            if (!code.Contains(import))
+                                File.WriteAllText(filename, "import pydevd_trace; " + code);
+                            else fileAdjusted = false;
+
+                            dynamic runpy = Py.Import("runpy");
+                            runpy.run_path(filename, run_name: "__main__");
+
+                            if (fileAdjusted)
+                                File.WriteAllText(filename, code);
+
+                            // try
+                            // {
+                            //     dynamic runpy = Py.Import("runpy");
+                            //     runpy.run_path(filename, run_name: "__main__");
+                            // }
+                            // catch (Exception ex)
+                            // {
+                            //     byte[] msgBytes = Encoding.UTF8.GetBytes(ex.Message);
+                            //     stream.Write(msgBytes, 0, msgBytes.Length);
+                            // }
+                            // finally
+                            // {
+                            //     if (ConnectorApplication.ServerMonitor.IsConnected
+                            //         && fileAdjusted)
+                            //         File.WriteAllText(filename, code);
+                            // }
+                        }
+                        else
+                        {
+                            try
+                            {
+                                dynamic execpy = Py.Import("execute_path");
+                                execpy.run_path(filename, run_name: "__main__");
+                                string response = main.traceback;
+                                if (!string.IsNullOrEmpty(response))
+                                {
+                                    response = "@stderr" + response;
+                                    byte[] msgBytes = Encoding.UTF8.GetBytes(response);
+                                    stream.Write(msgBytes, 0, msgBytes.Length);
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                byte[] msgBytes = Encoding.UTF8.GetBytes(ex.Message);
+                                stream.Write(msgBytes, 0, msgBytes.Length);
+                            }
+                        }
                     }
                     else if (command == "pytest")
                     {

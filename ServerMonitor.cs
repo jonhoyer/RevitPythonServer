@@ -7,10 +7,11 @@ using System.Net;
 namespace PyCharmConnector;
 
 public class ServerMonitor
-{
+{  
+    public bool IsConnected;
+
     private readonly int _portNumber;
     private Thread _backgroundThread;
-    private bool _isConnected;
 
     public ServerMonitor(int portNum)
     {
@@ -41,12 +42,12 @@ public class ServerMonitor
 
                 if (infArray.Any(x => x.Port == _portNumber))
                 {
-                    if (!_isConnected)
+                    if (!IsConnected)
                     {
                         try
                         {
                             ConnectorApplication.Python.ConnectExternalEvent.Raise();
-                            _isConnected = true;
+                            IsConnected = true;
                         }
                         catch (Exception)
                         {
@@ -56,12 +57,12 @@ public class ServerMonitor
                 else
                 {
 
-                    if (_isConnected)
+                    if (IsConnected)
                     {
                         try
                         {
                             ConnectorApplication.Python.TerminateExternalEvent.Raise();
-                            _isConnected = false;
+                            IsConnected = false;
                         }
                         catch (Exception)
                         {

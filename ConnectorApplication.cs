@@ -6,7 +6,8 @@ namespace PyCharmConnector;
 
 public class ConnectorApplication : IExternalApplication
 {
-    private static ServerMonitor ServerMonitor;
+    public static ServerMonitor ServerMonitor;
+
     private static ServerLoop ServerLoop;
     private static TempPyFileMonitor PyFileMonitor;
     private static PythonFileChangeMonitor FileChangedMonitor;

@@ -8,7 +8,7 @@ public class ConnectEventHandler : IExternalEventHandler
 {
     public void Execute(UIApplication app)
     {
-        using (Py.GIL())
+        /*using (Py.GIL())
         {
             try
             {
@@ -25,7 +25,7 @@ public class ConnectEventHandler : IExternalEventHandler
             {
                 Console.WriteLine(e);
             }
-        }
+        }*/
 
         // Create poll external event and start background thread that continuously raises it.
         try
