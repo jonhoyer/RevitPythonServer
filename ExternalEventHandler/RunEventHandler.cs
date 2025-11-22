@@ -65,8 +65,7 @@ public class RunEventHandler : IExternalEventHandler
                 {
                     if (command == "exec")
                     {
-                        sys.stdout = new SocketWriter(stream, 1);
-                        sys.stderr = new SocketWriter(stream, 2);
+
 
                         string filename = msg["filename"]!.ToString();
                         string[] args = msg["args"]!.ToObject<string[]>();
@@ -81,6 +80,9 @@ public class RunEventHandler : IExternalEventHandler
 
                         if (ConnectorApplication.ServerMonitor.IsConnected)
                         {
+                            sys.stdout = new SilentSocketWriter(stream, 1);
+                            sys.stderr = new SilentSocketWriter(stream, 2);
+
                             var keys = sys.modules.keys();
                             if (sys.modules.__contains__("pydevd_trace"))
                                 sys.modules.pop("pydevd_trace");
@@ -117,6 +119,9 @@ public class RunEventHandler : IExternalEventHandler
                         }
                         else
                         {
+                            sys.stdout = new SocketWriter(stream, 1);
+                            sys.stderr = new SocketWriter(stream, 2);
+
                             try
                             {
                                 dynamic execpy = Py.Import("execute_path");
