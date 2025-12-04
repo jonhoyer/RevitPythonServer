@@ -95,6 +95,7 @@ public class RunEventHandler : IExternalEventHandler
                             else fileAdjusted = false;
 
                             dynamic runpy = Py.Import("runpy");
+                            runpy.__builtins__.__setitem__("__revit__", app);
                             runpy.run_path(filename, run_name: "__main__");
 
                             if (fileAdjusted)
