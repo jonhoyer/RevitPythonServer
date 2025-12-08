@@ -1,43 +1,31 @@
 ﻿using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI;
-using PyCharmConnector.ExternalEventHandler;
 
 namespace PyCharmConnector;
 
 public class ConnectorApplication : IExternalApplication
 {
-    public static ServerMonitor ServerMonitor;
-
-    private static ServerLoop ServerLoop;
-    private static TempPyFileMonitor PyFileMonitor;
-    private static PythonFileChangeMonitor FileChangedMonitor;
-
-    internal static Python Python;
+    public static DebugMonitor DebugMonitor;
+    public static ExecuteMonitor ExecuteMonitor;
 
     public Result OnStartup(UIControlledApplication app)
     {
-        ConnectorApplication.ServerMonitor = new(9001);
-        ConnectorApplication.ServerLoop = new(5000);
-        ConnectorApplication.PyFileMonitor = new();
-        ConnectorApplication.FileChangedMonitor = new(Python.PathToProject);
-
-        if (app.IsLateAddinLoading)
-        {
-            ServerMonitor.Start();
-            ServerLoop.Start();
-            FileChangedMonitor.Start();
-
-            DllFileChangeMonitor.Start();
-        }
-
         app.ControlledApplication.ApplicationInitialized += OnApplicationInitialized;
 
-        Python = new(app.ControlledApplication.VersionNumber);
-        Python.PortNumber = 9001;
+        DebugMonitor = new(9001);
+        ExecuteMonitor = new(5000);
+        if (app.IsLateAddinLoading)
+        {
+            DebugMonitor.Start();
+            ExecuteMonitor.Start();
+            AssemblyFileMonitor.Start();
+        }
 
-        Python.ConnectExternalEvent = ExternalEvent.Create(new ConnectEventHandler());
-        Python.TerminateExternalEvent = ExternalEvent.Create(new TerminateEventHandler());
-        Python.RunScriptExternalEvent = ExternalEvent.Create(new RunEventHandler());
+        ExecuteEventHandler.ExecuteExternalEvent = ExternalEvent.Create(new ExecuteEventHandler());
+        SuspendEventHandler.SuspendExternalEvent = ExternalEvent.Create(new SuspendEventHandler());
+
+        Paths.Setup();
+        Python.Setup();
 
         return Result.Succeeded;
     }
@@ -45,25 +33,23 @@ public class ConnectorApplication : IExternalApplication
     public Result OnShutdown(UIControlledApplication app)
     {
         app.ControlledApplication.ApplicationInitialized -= OnApplicationInitialized;
-        
-        Python.ConnectExternalEvent.Dispose();
-        Python.TerminateExternalEvent.Dispose();
-        Python.RunScriptExternalEvent.Dispose();
-        
-        ServerMonitor?.Dispose();
-        ServerLoop?.Dispose();
-        PyFileMonitor?.Dispose();
-        FileChangedMonitor?.Dispose();
 
-        DllFileChangeMonitor.Stop();
+        DebugMonitor?.Dispose();
+        ExecuteMonitor?.Dispose();
+        PythonFileMonitor.Stop();
+        AssemblyFileMonitor.Stop();
+
+        ExecuteEventHandler.ExecuteExternalEvent.Dispose();
+        SuspendEventHandler.SuspendExternalEvent.Dispose();
+
+        Python.Dispose();
 
         return Result.Succeeded;
     }
 
     private static void OnApplicationInitialized(object sender, ApplicationInitializedEventArgs e)
     {
-        ServerMonitor.Start();
-        ServerLoop.Start();
-        FileChangedMonitor.Start();
+        DebugMonitor.Start();
+        ExecuteMonitor.Start();
     }
 }

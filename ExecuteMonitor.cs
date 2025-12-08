@@ -1,20 +1,16 @@
-﻿using Newtonsoft.Json.Linq;
-using PyCharmConnector.ExternalEventHandler;
-using Python.Runtime;
-using System;
+﻿using System;
 using System.Net;
 using System.Net.Sockets;
-using System.Text;
 using System.Threading;
 
 namespace PyCharmConnector;
 
-public class ServerLoop
+public class ExecuteMonitor
 {
     private readonly int _portNumber;
     private Thread _backgroundThread;
 
-    public ServerLoop(int portNum)
+    public ExecuteMonitor(int portNum)
     {
         _portNumber = portNum;
     }
@@ -28,14 +24,14 @@ public class ServerLoop
     {
         _backgroundThread = new Thread(() =>
         {
-            var listener = new TcpListener(IPAddress.Loopback, 5000);
+            var listener = new TcpListener(IPAddress.Loopback, _portNumber);
             listener.Start();
-            Console.WriteLine("Remote runner listening on port 5000...");
+            Console.WriteLine($"Remote runner listening on port {_portNumber}...");
 
             while (true)
             {
-                RunEventHandler.client = listener.AcceptTcpClient();
-                ConnectorApplication.Python.RunScriptExternalEvent.Raise();
+                ExecuteEventHandler.client = listener.AcceptTcpClient();
+                ExecuteEventHandler.ExecuteExternalEvent.Raise();
             }
         });
         _backgroundThread.IsBackground = true;  // so it won’t block shutdown

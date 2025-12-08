@@ -10,11 +10,8 @@
 
   <ItemGroup>
     <Compile Remove="Resources\**" />
-    <Compile Remove="Scripts\__pycache__\**" />
     <EmbeddedResource Remove="Resources\**" />
-    <EmbeddedResource Remove="Scripts\__pycache__\**" />
     <None Remove="Resources\**" />
-    <None Remove="Scripts\__pycache__\**" />
   </ItemGroup>
   
   <ItemGroup>
@@ -74,16 +71,31 @@
   <ItemGroup>
     <ProjectReference Include="..\python-net\src\runtime\Python.Runtime.csproj" />
   </ItemGroup>
+
+  <!-- Include script folder files for copying (no subfolders expected) -->
+  <ItemGroup>
+    <ScriptFilesToCopy Include="Scripts\*" />
+  </ItemGroup>
+
   <Target Name="CopyToRevitAddins" AfterTargets="Build">
-  	<PropertyGroup>
-  	  <RevitAddinsSubFolder>PyCharmConnector</RevitAddinsSubFolder>
-  	  <RevitAddinsBasePath>$(APPDATA)\Autodesk\Revit\Addins\2024\</RevitAddinsBasePath>
-  	  <RevitAddinsPath>$(RevitAddinsBasePath)$(RevitAddinsSubFolder)\</RevitAddinsPath>
-  	</PropertyGroup>
-  	<MakeDir Directories="$(RevitAddinsPath)" />
-  	<ItemGroup>
-  	  <DllsToCopy Include="$(TargetDir)*.dll" />
-  	</ItemGroup>
-  	<Copy SourceFiles="@(DllsToCopy)" DestinationFolder="$(RevitAddinsPath)" SkipUnchangedFiles="true" />
+    <PropertyGroup>
+      <PluginFolder>$(APPDATA)\RevitPycharm\</PluginFolder>
+      <ScriptsFolder>$(PluginFolder)Scripts\</ScriptsFolder>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <DllsToCopy Include="$(TargetDir)*.dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(DllsToCopy)" DestinationFolder="$(PluginFolder)" SkipUnchangedFiles="true" />
+
+    <!-- Create the single Scripts folder only (if any script files exist) -->
+    <MakeDir Directories="$(ScriptsFolder)" Condition="@(ScriptFilesToCopy) != ''" />
+
+    <!-- Copy script files from solution Scripts folder into the target Scripts folder -->
+    <Copy
+      SourceFiles="@(ScriptFilesToCopy)"
+      DestinationFolder="$(ScriptsFolder)"
+      SkipUnchangedFiles="true"
+      Condition="@(ScriptFilesToCopy) != ''" />
   </Target>
 </Project>
