@@ -100,9 +100,21 @@ def delegate_to_real_python(argv):
         print(f"python_remote: failed to run real python: {e}", file=sys.stderr)
         sys.exit(1)
 
+def find_pycharm_project_root(start_path):
+    path = os.path.abspath(start_path)
+    if os.path.isfile(path):
+        path = os.path.dirname(path)
+    prev = None
+    while path and path != prev:
+        if os.path.isdir(os.path.join(path, ".idea")):
+            return path
+        prev = path
+        path = os.path.dirname(path)
+    return None
+
 def main(argv):
     dbg("wrapper start: argv=" + repr(argv) + " REAL_PY=" + repr(REAL_PY))
-    if argv.__len__() == 2 and argv[1].startswith(os.path.dirname(argv[0])):
+    if argv.__len__() == 2 and find_pycharm_project_root(argv[1]) != None:
         execute_remote(argv[1:])
     else:
         # Delegate everything else to the real python executable: exact handover
@@ -115,4 +127,4 @@ def main(argv):
             raise
 
 if __name__ == "__main__":
-    main(sys.argv)
+    main([sys.argv[0], r"C:\Users\hoyer\source\repos\fireschnupfen\PythonProject\file.py"])

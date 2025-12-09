@@ -1,2 +1,2 @@
 @echo off
-"%~dp0..\MyApp.exe\Python\python.exe" "%~dp0..\MyApp.exe\Scripts\remote_runner.py" %*
+"%~dp0..\Python\python.exe" "%~dp0\remote_runner.py" %*
