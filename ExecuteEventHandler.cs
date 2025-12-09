@@ -4,20 +4,23 @@ using Newtonsoft.Json.Linq;
 using Python.Runtime;
 using System;
 using System.IO;
+using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using System.Threading;
 
 namespace PyCharmConnector;
 
 public class ExecuteEventHandler : IExternalEventHandler
 {
+    private static Thread _backgroundThread;
+    internal static TcpClient Client;
+    internal static int PortNumber;
     public static ExternalEvent ExecuteExternalEvent;
-
-    public static TcpClient client { get; set; }
 
     public void Execute(UIApplication app)
     {
-        using var stream = client.GetStream();
+        using var stream = Client.GetStream();
 
         var buffer = new byte[8192];
         int bytesRead = stream.Read(buffer, 0, buffer.Length);
@@ -50,7 +53,7 @@ public class ExecuteEventHandler : IExternalEventHandler
 
                             string code = File.ReadAllText(filename);
 
-                            if (ConnectorApplication.DebugMonitor.IsConnected)
+                            if (DebugEventHandler.IsConnected)
                             {
                                 sys.stdout = new SilentSocketWriter(stream, 1);
                                 sys.stderr = new SilentSocketWriter(stream, 2);
@@ -79,7 +82,7 @@ public class ExecuteEventHandler : IExternalEventHandler
                             }
                             finally
                             {
-                                if (ConnectorApplication.DebugMonitor.IsConnected
+                                if (DebugEventHandler.IsConnected
                                     && !code.Contains("import pydevd_trace; "))
                                     File.WriteAllText(filename, code);
                             }
@@ -135,5 +138,28 @@ public class ExecuteEventHandler : IExternalEventHandler
     public string GetName()
     {
         return "ConnectEventHandler";
+    }
+
+    public static void Stop()
+    {
+        _backgroundThread.Abort();
+    }
+
+    public static void Start()
+    {
+        _backgroundThread = new Thread(() =>
+        {
+            var listener = new TcpListener(IPAddress.Loopback, PortNumber);
+            listener.Start();
+            Console.WriteLine($"Remote runner listening on port {PortNumber}...");
+
+            while (true)
+            {
+                Client = listener.AcceptTcpClient();
+                ExecuteExternalEvent.Raise();
+            }
+        });
+        _backgroundThread.IsBackground = true;  // so it won’t block shutdown
+        _backgroundThread.Start();
     }
 }

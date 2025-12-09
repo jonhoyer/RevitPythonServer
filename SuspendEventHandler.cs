@@ -7,9 +7,10 @@ namespace PyCharmConnector;
 
 public class SuspendEventHandler : IExternalEventHandler
 {
+    private const int PollIntervalMs = 100;
+
     private static Thread _pollThread;
     private static CancellationTokenSource _pollCancellation;
-    private static int PollIntervalMs = 100;
     public static ExternalEvent SuspendExternalEvent;
 
     public void Execute(UIApplication app)

@@ -57,6 +57,9 @@
     <None Update="PyCharmConnector.addin">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Include="pycharmconnector.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
   <ItemGroup>
@@ -87,6 +90,12 @@
       <DllsToCopy Include="$(TargetDir)*.dll" />
     </ItemGroup>
     <Copy SourceFiles="@(DllsToCopy)" DestinationFolder="$(PluginFolder)" SkipUnchangedFiles="true" />
+
+    <!-- Copy the config file alongside the DLL so the addin and scripts can find it -->
+    <ItemGroup>
+      <ConfigToCopy Include="$(ProjectDir)pycharmconnector.json" Condition="Exists('$(ProjectDir)pycharmconnector.json')" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ConfigToCopy)" DestinationFolder="$(PluginFolder)" SkipUnchangedFiles="true" />
 
     <!-- Create the single Scripts folder only (if any script files exist) -->
     <MakeDir Directories="$(ScriptsFolder)" Condition="@(ScriptFilesToCopy) != ''" />

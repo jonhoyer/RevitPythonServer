@@ -30,18 +30,23 @@ public static class Python
     {
         dynamic sys = Py.Import("sys");
 
+        sys.path.append(Paths.PathToLib);
+        sys.path.append(Paths.PathToScripts);
+
         sys.path.append(Paths.PathToPydevd);
         sys.path.append(Paths.PathToPytest);
 
-        sys.__builtins__.__setitem__("__revit__", app);
-        sys.__builtins__.__setitem__("uidoc", app?.ActiveUIDocument);
-        sys.__builtins__.__setitem__("doc", app?.ActiveUIDocument?.Document);
-        sys.__builtins__.__setitem__("selection", new PyList());
+        dynamic main = Py.Import("main");
+
+        main.__builtins__.__setitem__("__revit__", app);
+        main.__builtins__.__setitem__("uidoc", app?.ActiveUIDocument);
+        main.__builtins__.__setitem__("doc", app?.ActiveUIDocument?.Document);
+        main.__builtins__.__setitem__("selection", new PyList());
         if(app?.ActiveUIDocument is { } uidoc
            && uidoc.Document is { IsValidObject: true} doc 
            && uidoc.Selection?.GetElementIds() is { Count: > 0 } ids)
             foreach (var id in ids)
-                sys.__builtins__["selection"].append(doc.GetElement(id));
+                main.__builtins__["selection"].append(doc.GetElement(id));
 
         return sys;
     }

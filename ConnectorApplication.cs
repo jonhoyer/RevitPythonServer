@@ -5,22 +5,23 @@ namespace PyCharmConnector;
 
 public class ConnectorApplication : IExternalApplication
 {
-    public static DebugMonitor DebugMonitor;
-    public static ExecuteMonitor ExecuteMonitor;
-
     public Result OnStartup(UIControlledApplication app)
     {
         app.ControlledApplication.ApplicationInitialized += OnApplicationInitialized;
 
-        DebugMonitor = new(9001);
-        ExecuteMonitor = new(5000);
+        Settings.Load();
+
+        DebugEventHandler.PortNumber = Settings.DebugPort;
+        ExecuteEventHandler.PortNumber = Settings.ExecutePort;
+
         if (app.IsLateAddinLoading)
         {
-            DebugMonitor.Start();
-            ExecuteMonitor.Start();
+            DebugEventHandler.Start();
+            ExecuteEventHandler.Start();
             AssemblyFileMonitor.Start();
         }
 
+        DebugEventHandler.DebugExternalEvent = ExternalEvent.Create(new DebugEventHandler());
         ExecuteEventHandler.ExecuteExternalEvent = ExternalEvent.Create(new ExecuteEventHandler());
         SuspendEventHandler.SuspendExternalEvent = ExternalEvent.Create(new SuspendEventHandler());
 
@@ -34,11 +35,12 @@ public class ConnectorApplication : IExternalApplication
     {
         app.ControlledApplication.ApplicationInitialized -= OnApplicationInitialized;
 
-        DebugMonitor?.Dispose();
-        ExecuteMonitor?.Dispose();
+        DebugEventHandler.Stop();
+        ExecuteEventHandler.Stop();
         PythonFileMonitor.Stop();
         AssemblyFileMonitor.Stop();
 
+        DebugEventHandler.DebugExternalEvent.Dispose();
         ExecuteEventHandler.ExecuteExternalEvent.Dispose();
         SuspendEventHandler.SuspendExternalEvent.Dispose();
 
@@ -49,7 +51,8 @@ public class ConnectorApplication : IExternalApplication
 
     private static void OnApplicationInitialized(object sender, ApplicationInitializedEventArgs e)
     {
-        DebugMonitor.Start();
-        ExecuteMonitor.Start();
+        DebugEventHandler.Start();
+        ExecuteEventHandler.Start();
+        AssemblyFileMonitor.Start();
     }
 }
