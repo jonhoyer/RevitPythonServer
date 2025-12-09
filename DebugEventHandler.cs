@@ -7,8 +7,6 @@ using System.Linq;
 using System.Net.NetworkInformation;
 using System.Text;
 using System.Threading;
-using System.Xml.Linq;
-using static System.Windows.Forms.VisualStyles.VisualStyleElement.TrayNotify;
 
 namespace PyCharmConnector;
 
@@ -211,22 +209,15 @@ public class DebugEventHandler : IExternalEventHandler
                 {
                     if (rawLine.Trim() is { } line
                         && line.StartsWith("TCP", StringComparison.OrdinalIgnoreCase)
-                        && line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries) is { Length: >= 5 } parts)
-                    {
-                        string localEndpoint = parts[1];
-                        string state = parts[3];
-                        string pidStr = parts[4];
-
-                        if (localEndpoint.LastIndexOf(':') is { } colonIdx
-                            && colonIdx > 0
-                            && colonIdx != localEndpoint.Length - 1
-                            && localEndpoint.Substring(colonIdx + 1) is { } portText
-                            && int.TryParse(portText, out var port)
-                            && port == portToFind
-                            && IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(x => x.Port == portToFind)
-                            && int.TryParse(pidStr, out var pid))
-                            return pid;
-                    }
+                        && line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries) is { Length: >= 5 } parts
+                        && parts[1] is { } localEndpoint
+                        && localEndpoint.LastIndexOf(':') is { } colonIdx && colonIdx > 0 && colonIdx != localEndpoint.Length - 1
+                        && localEndpoint.Substring(colonIdx + 1) is { } portText
+                        && int.TryParse(portText, out var port)
+                        && port == portToFind
+                        && IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(x => x.Port == portToFind)
+                        && int.TryParse(parts[4], out var pid))
+                        return pid;
                 }
             }
         }

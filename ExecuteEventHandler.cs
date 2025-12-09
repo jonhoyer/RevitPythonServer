@@ -67,7 +67,7 @@ public class ExecuteEventHandler : IExternalEventHandler
                                 if (sys.modules.__contains__("pydevd_trace"))
                                     sys.modules.pop("pydevd_trace");
                                 if (!code.Contains("import pydevd_trace"))
-                                    File.WriteAllText(filename, "import pydevd_trace\n" + code);
+                                    File.WriteAllText(filename, "import pydevd_trace; " + code);
                             }
                             else
                             {
@@ -82,8 +82,33 @@ public class ExecuteEventHandler : IExternalEventHandler
                             }
                             catch (Exception ex)
                             {
-                                byte[] msgBytes = Encoding.UTF8.GetBytes(ex.Message);
-                                stream.Write(msgBytes, 0, msgBytes.Length);
+                                if (DebugEventHandler.IsConnected
+                                    && ex.Message == $"invalid syntax ({new FileInfo(filename).Name}, line 1)")
+                                {
+                                    File.WriteAllText(filename, "import pydevd_trace\n" + code);
+
+                                    try
+                                    {
+                                        dynamic runpy = Py.Import("runpy");
+                                        runpy.run_path(filename, run_name: "__main__");
+                                    }
+                                    catch
+                                    {
+                                        byte[] msgBytes = Encoding.UTF8.GetBytes(ex.Message);
+                                        stream.Write(msgBytes, 0, msgBytes.Length);
+                                    }
+                                    finally
+                                    {
+                                        if (DebugEventHandler.IsConnected
+                                            && !code.Contains("import pydevd_trace"))
+                                            File.WriteAllText(filename, code);
+                                    }
+                                }
+                                else
+                                {
+                                    byte[] msgBytes = Encoding.UTF8.GetBytes(ex.Message);
+                                    stream.Write(msgBytes, 0, msgBytes.Length);
+                                }
                             }
                             finally
                             {

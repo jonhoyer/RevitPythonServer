@@ -15,9 +15,53 @@ import socket
 import traceback
 import subprocess
 
-# Configure your remote server here
-HOST = "127.0.0.1"
-PORT = 5000
+# Configure your remote server here. By default values are used but you can
+# override them by placing a `pycharmconnector.json` next to this script,
+# in the current working directory, or in your home directory. You can also
+# point to a specific config via the `PYCHARM_CONNECTOR_CONFIG` env var.
+CONFIG_FILENAME = "pycharmconnector.json"
+
+def load_config():
+    # env override first
+    env_path = os.environ.get("PYCHARM_CONNECTOR_CONFIG")
+    candidates = []
+    if env_path:
+        candidates.append(env_path)
+    # next to this script
+    try:
+        script_dir = os.path.dirname(os.path.abspath(__file__))
+    except Exception:
+        script_dir = None
+    if script_dir:
+        candidates.append(os.path.join(script_dir, CONFIG_FILENAME))
+    # cwd and home
+    candidates.append(os.path.join(os.getcwd(), CONFIG_FILENAME))
+    candidates.append(os.path.expanduser(os.path.join("~", CONFIG_FILENAME)))
+
+    for p in candidates:
+        if not p:
+            continue
+        try:
+            if os.path.exists(p):
+                dbg(f"loading config from {p}")
+                with open(p, "r", encoding="utf-8") as f:
+                    cfg = json.load(f)
+                # prefer executePort for the remote runner; fall back to port or PORT
+                host = cfg.get("host") or cfg.get("HOST") or cfg.get("debugHost") or "127.0.0.1"
+                port = cfg.get("executePort") or cfg.get("port") or cfg.get("PORT") or 5000
+                try:
+                    port = int(port)
+                except Exception:
+                    port = 5000
+                return host, port
+        except Exception:
+            # ignore and try next candidate
+            dbg(f"failed to load config from {p}: {traceback.format_exc()}")
+
+    return "127.0.0.1", 5000
+
+
+HOST, PORT = load_config()
 
 # Path to the *real* python binary to exec when delegating.
 # If you launch this file with a real python this will be correct (sys.executable).
@@ -127,4 +171,4 @@ def main(argv):
             raise
 
 if __name__ == "__main__":
-    main([sys.argv[0], r"C:\Users\hoyer\source\repos\fireschnupfen\PythonProject\file.py"])
+    main(sys.argv)

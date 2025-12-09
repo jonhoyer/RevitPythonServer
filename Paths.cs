@@ -16,7 +16,7 @@ public static class Paths
 
     public static string PathToPyCharm { get; private set; }
     public static string PathToPydevd { get; private set; }
-    public static string PathToPytest { get; private set; }
+    public static string PathToHelpers { get; private set; }
 
     public static void Setup()
     {
@@ -34,38 +34,21 @@ public static class Paths
 
     public static void SetupPathToPyCharm(Process process)
     {
+        PathToPyCharm = PathToPydevd = PathToHelpers = string.Empty;
+
         try
         {
-            var exePath = process?.MainModule?.FileName ?? string.Empty;
-            var containingDir = !string.IsNullOrEmpty(exePath)
-                ? Path.GetDirectoryName(exePath) ?? string.Empty
-                : string.Empty;
-
-            var parentDirInfo = !string.IsNullOrEmpty(containingDir)
-                ? Directory.GetParent(containingDir)
-                : null;
-
-            var oneUpDir = parentDirInfo?.FullName ?? string.Empty;
-
-            // Prefer the parent directory if available, otherwise use the containing directory.
-            PathToPyCharm = !string.IsNullOrEmpty(oneUpDir) ? oneUpDir : containingDir;
-
-            if (!string.IsNullOrEmpty(PathToPyCharm))
+            if (process?.MainModule?.FileName is { } exePath
+                && Path.GetDirectoryName(exePath) is { } directory
+                && Directory.GetParent(directory)?.FullName is { } pathToPycharm)
             {
-                PathToPydevd = Path.Combine(PathToPyCharm, "debug-eggs", "pydevd-pycharm");
-                PathToPytest = Path.Combine(PathToPyCharm, "plugins", "python-ce", "helpers", "pycharm");
-            }
-            else
-            {
-                PathToPydevd = string.Empty;
-                PathToPytest = string.Empty;
+                PathToPyCharm = pathToPycharm;
+                PathToPydevd = Path.Combine(pathToPycharm, "debug-eggs", "pydevd-pycharm");
+                PathToHelpers = Path.Combine(pathToPycharm, "plugins", "python-ce", "helpers", "pycharm");
             }
         }
         catch
         {
-            PathToPyCharm = string.Empty;
-            PathToPydevd = string.Empty;
-            PathToPytest = string.Empty;
         }
     }
 }

@@ -34,7 +34,7 @@ public static class Python
         sys.path.append(Paths.PathToScripts);
 
         sys.path.append(Paths.PathToPydevd);
-        sys.path.append(Paths.PathToPytest);
+        sys.path.append(Paths.PathToHelpers);
 
         dynamic main = Py.Import("main");
 
