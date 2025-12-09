@@ -68,10 +68,4 @@ public static class Paths
             PathToPytest = string.Empty;
         }
     }
-
-    public static void TeardownPathToPycharm()
-    {
-        PathToPyCharm = string.Empty;
-        PathToPydevd = string.Empty;
-    }
 }

@@ -9,9 +9,11 @@ public class SuspendEventHandler : IExternalEventHandler
 {
     private const int PollIntervalMs = 100;
 
-    private static Thread _pollThread;
-    private static CancellationTokenSource _pollCancellation;
+    private static Thread _backgroundThread;
+    private static volatile bool _stopRequested;
     public static ExternalEvent SuspendExternalEvent;
+
+    public string GetName() => "SuspendEventHandler";
 
     public void Execute(UIApplication app)
     {
@@ -44,22 +46,16 @@ public class SuspendEventHandler : IExternalEventHandler
         }
     }
 
-    public string GetName()
-    {
-        return "PollEventHandler";
-    }
-
     public static void StartPollThread()
     {
-        if (_pollThread != null && _pollThread.IsAlive)
+        // avoid creating duplicate background threads
+        if (_backgroundThread != null && _backgroundThread.IsAlive)
             return;
 
-        _pollCancellation = new CancellationTokenSource();
-        var token = _pollCancellation.Token;
-
-        _pollThread = new Thread(() =>
+        _stopRequested = false;
+        _backgroundThread = new Thread(() =>
         {
-            while (!token.IsCancellationRequested)
+            while (!_stopRequested)
             {
                 try
                 {
@@ -82,36 +78,29 @@ public class SuspendEventHandler : IExternalEventHandler
         })
         {
             IsBackground = true,
-            Name = "PyCharmConnector.PollThread"
+            Name = "PyCharmConnector.SuspendThread"
         };
 
-        _pollThread.Start();
+        _backgroundThread.Start();
     }
 
     public static void StopPollThread()
     {
-        try
+        _stopRequested = true;
+        if (_backgroundThread != null && _backgroundThread.IsAlive)
         {
-            _pollCancellation?.Cancel();
-
-            if (_pollThread != null && _pollThread.IsAlive)
+            // give the thread a short time to exit gracefully
+            if (!_backgroundThread.Join(1000))
             {
-                // Give the thread a brief moment to finish cleanly
-                if (!_pollThread.Join(500))
+                try
                 {
-                    try { _pollThread.Interrupt(); } catch { }
+                    _backgroundThread.Abort();
+                }
+                catch
+                {
+                    // best effort; swallow exceptions on dispose
                 }
             }
-        }
-        catch
-        {
-            // ignore stop errors
-        }
-        finally
-        {
-            _pollThread = null;
-            _pollCancellation?.Dispose();
-            _pollCancellation = null;
         }
     }
 }

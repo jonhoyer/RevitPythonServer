@@ -7,6 +7,8 @@ using System.Linq;
 using System.Net.NetworkInformation;
 using System.Text;
 using System.Threading;
+using System.Xml.Linq;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement.TrayNotify;
 
 namespace PyCharmConnector;
 
@@ -22,6 +24,8 @@ public class DebugEventHandler : IExternalEventHandler
     public static ExternalEvent DebugExternalEvent;
 
     public static bool IsConnected => _connectedProcesses.Count > 0;
+
+    public string GetName() => "DebugEventHandler";
 
     public void Execute(UIApplication app)
     {
@@ -47,11 +51,6 @@ public class DebugEventHandler : IExternalEventHandler
         {
             // swallow - keep handler robust
         }
-    }
-
-    public string GetName()
-    {
-        return "PollEventHandler";
     }
 
     public static void Start()
@@ -152,9 +151,12 @@ public class DebugEventHandler : IExternalEventHandler
 
                 Thread.Sleep(PollIntervalMs); // poll interval (1s). Adjust if needed.
             }
-        });
+        })
+        {
+            IsBackground = true,
+            Name = "PyCharmConnector.DebugThread"
+        };
 
-        _backgroundThread.IsBackground = true;  // so it won’t block shutdown
         _backgroundThread.Start();
     }
 

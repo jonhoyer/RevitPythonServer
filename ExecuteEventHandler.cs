@@ -13,10 +13,15 @@ namespace PyCharmConnector;
 
 public class ExecuteEventHandler : IExternalEventHandler
 {
+    private const int PollIntervalMs = 100;
+
     private static Thread _backgroundThread;
+    private static volatile bool _stopRequested;
     internal static TcpClient Client;
     internal static int PortNumber;
     public static ExternalEvent ExecuteExternalEvent;
+
+    public string GetName() => "ExecuteEventHandler";
 
     public void Execute(UIApplication app)
     {
@@ -61,8 +66,8 @@ public class ExecuteEventHandler : IExternalEventHandler
                                 var keys = sys.modules.keys();
                                 if (sys.modules.__contains__("pydevd_trace"))
                                     sys.modules.pop("pydevd_trace");
-                                if (!code.Contains("import pydevd_trace; "))
-                                    File.WriteAllText(filename, "import pydevd_trace; " + code);
+                                if (!code.Contains("import pydevd_trace"))
+                                    File.WriteAllText(filename, "import pydevd_trace\n" + code);
                             }
                             else
                             {
@@ -83,7 +88,7 @@ public class ExecuteEventHandler : IExternalEventHandler
                             finally
                             {
                                 if (DebugEventHandler.IsConnected
-                                    && !code.Contains("import pydevd_trace; "))
+                                    && !code.Contains("import pydevd_trace"))
                                     File.WriteAllText(filename, code);
                             }
                         }
@@ -135,31 +140,65 @@ public class ExecuteEventHandler : IExternalEventHandler
         }
     }
 
-    public string GetName()
-    {
-        return "ConnectEventHandler";
-    }
-
-    public static void Stop()
-    {
-        _backgroundThread.Abort();
-    }
-
     public static void Start()
     {
+        // avoid creating duplicate background threads
+        if (_backgroundThread != null && _backgroundThread.IsAlive)
+            return;
+
+        _stopRequested = false;
         _backgroundThread = new Thread(() =>
         {
             var listener = new TcpListener(IPAddress.Loopback, PortNumber);
             listener.Start();
-            Console.WriteLine($"Remote runner listening on port {PortNumber}...");
 
-            while (true)
+            while (!_stopRequested)
             {
-                Client = listener.AcceptTcpClient();
-                ExecuteExternalEvent.Raise();
+                try
+                {
+                    Client = listener.AcceptTcpClient();
+                    ExecuteExternalEvent.Raise();
+                }
+                catch
+                {
+                    // swallow any exceptions thrown when raising the event
+                }
+
+                try
+                {
+                    Thread.Sleep(PollIntervalMs);
+                }
+                catch (ThreadInterruptedException)
+                {
+                    break;
+                }
             }
-        });
-        _backgroundThread.IsBackground = true;  // so it won’t block shutdown
+        })
+        {
+            IsBackground = true,
+            Name = "PyCharmConnector.ExecuteThread"
+        };
+
         _backgroundThread.Start();
+    }
+
+    public static void Stop()
+    {
+        _stopRequested = true;
+        if (_backgroundThread != null && _backgroundThread.IsAlive)
+        {
+            // give the thread a short time to exit gracefully
+            if (!_backgroundThread.Join(1000))
+            {
+                try
+                {
+                    _backgroundThread.Abort();
+                }
+                catch
+                {
+                    // best effort; swallow exceptions on dispose
+                }
+            }
+        }
     }
 }
