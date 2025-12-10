@@ -107,7 +107,7 @@ def send_test_message(message):
             response.extend(data)
             sys.stdout.write(data.decode("utf-8"))
             sys.stdout.flush()
-        return json.loads(response.decode("utf-8")) if response else None
+        return response.decode("utf-8") if response else None
 
 def send_test_to_remote(filename, methodname):
     message = {

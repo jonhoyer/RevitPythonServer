@@ -127,25 +127,23 @@ public class ExecuteEventHandler : IExternalEventHandler
                             string folderName = Path.GetDirectoryName(filename);
 
                             dynamic pytest = Py.Import("pytest");
-                            pytest.logreport = null;
                             pytest.args = new PyList();
-                            pytest.args.append($"--rootdir={folderName}");
+                            pytest.args.append(@$"--rootdir={folderName}");
                             pytest.args.append($"{filename}::{methodname}");
-                            pytest.args.append("-vv");
-                            pytest.args.append("--tb=long");
-                            pytest.args.append("-p");
-                            pytest.args.append("logreport");
 
-                            dynamic decorator = Py.Import("test_decorator");
-                            decorator.IS_INSIDE_REVIT = true;
+                            string tempReportPath = Path.Combine(Path.GetTempPath(), $"pytest-report-{Guid.NewGuid():N}.json");
+                            pytest.args.append("--json-report");
+                            pytest.args.append($"--json-report-file={tempReportPath}");
 
-                            pytest.main(pytest.args);
-
-                            var logreport = (string)pytest.logreport;
-                            if (!string.IsNullOrEmpty(logreport))
+                            try
                             {
-                                byte[] msgBytes = Encoding.UTF8.GetBytes(logreport);
+                                pytest.main(pytest.args);
+
+                                byte[] msgBytes = Encoding.UTF8.GetBytes(tempReportPath);
                                 stream.Write(msgBytes, 0, msgBytes.Length);
+                            }
+                            catch
+                            {
                             }
                         }
                     }
