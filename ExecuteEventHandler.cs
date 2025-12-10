@@ -106,8 +106,7 @@ public class ExecuteEventHandler : IExternalEventHandler
                                 }
                                 else
                                 {
-                                    byte[] msgBytes = Encoding.UTF8.GetBytes(ex.Message);
-                                    stream.Write(msgBytes, 0, msgBytes.Length);
+                                    throw;
                                 }
                             }
                             finally
@@ -135,16 +134,10 @@ public class ExecuteEventHandler : IExternalEventHandler
                             pytest.args.append("--json-report");
                             pytest.args.append($"--json-report-file={tempReportPath}");
 
-                            try
-                            {
-                                pytest.main(pytest.args);
+                            pytest.main(pytest.args);
 
-                                byte[] msgBytes = Encoding.UTF8.GetBytes(tempReportPath);
-                                stream.Write(msgBytes, 0, msgBytes.Length);
-                            }
-                            catch
-                            {
-                            }
+                            byte[] msgBytes = Encoding.UTF8.GetBytes(tempReportPath);
+                            stream.Write(msgBytes, 0, msgBytes.Length);
                         }
                     }
                 }
