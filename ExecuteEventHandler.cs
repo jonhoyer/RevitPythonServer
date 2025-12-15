@@ -1,8 +1,8 @@
 using Autodesk.Revit.UI;
-using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Python.Runtime;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
@@ -51,6 +51,8 @@ public class ExecuteEventHandler : IExternalEventHandler
                             string filename = msg["filename"]!.ToString();
                             string[] args = msg["args"]!.ToObject<string[]>();
 
+                            string moduleName = GetModuleName(filename, out string projRoot);
+
                             PythonFileMonitor.AddFileAndPath(filename);
 
                             sys.argv = new PyList();
@@ -79,48 +81,7 @@ public class ExecuteEventHandler : IExternalEventHandler
 
                             try
                             {
-                                dynamic runpy = Py.Import("execute_path");
-                                runpy.run_path(filename, run_name: "__main__");
-                                
-                                if (main.traceback != null)
-                                {
-                                    // Convert traceback to string and split into lines (normalize CRLF)
-                                    string tb = main.traceback.ToString();
-                                    string normalized = tb.Replace("\r\n", "\n").Replace("\r", "\n");
-                                    string[] lines = normalized.Split('\n');
-
-                                    // Find first line that contains the filename
-                                    int startIndex = -1;
-                                    for (int i = 0; i < lines.Length; i++)
-                                    {
-                                        if (!string.IsNullOrEmpty(lines[i]) && lines[i].Contains(filename))
-                                        {
-                                            startIndex = i;
-                                            break;
-                                        }
-                                    }
-
-                                    // If found, build a trimmed traceback starting from that line; otherwise use original
-                                    string trimmed;
-                                    if (startIndex >= 0)
-                                    {
-                                        var sb = new StringBuilder();
-                                        for (int i = startIndex; i < lines.Length; i++)
-                                        {
-                                            if (i > startIndex)
-                                                sb.Append(Environment.NewLine);
-                                            sb.Append(lines[i]);
-                                        }
-                                        trimmed = sb.ToString();
-                                    }
-                                    else
-                                    {
-                                        trimmed = tb;
-                                    }
-
-                                    byte[] msgBytes = Encoding.UTF8.GetBytes($"@stderr{trimmed}");
-                                    stream.Write(msgBytes, 0, msgBytes.Length);
-                                }
+                                ExecuteCommand(stream, sys, main, filename, moduleName, projRoot);
                             }
                             catch (Exception ex)
                             {
@@ -129,8 +90,7 @@ public class ExecuteEventHandler : IExternalEventHandler
                                 {
                                     File.WriteAllText(filename, "import pydevd_trace\n" + code);
 
-                                    dynamic runpy = Py.Import("execute_path");
-                                    runpy.run_path(filename, run_name: "__main__");
+                                    ExecuteCommand(stream, sys, main, filename, moduleName, projRoot);
                                 }
                                 else
                                 {
@@ -173,7 +133,7 @@ public class ExecuteEventHandler : IExternalEventHandler
                 }
                 catch (Exception ex)
                 {
-                    byte[] msgBytes = Encoding.UTF8.GetBytes($"$$$Exception$$$ {ex.Message}");
+                    byte[] msgBytes = Encoding.UTF8.GetBytes($"@stderr{ex.StackTrace.ToString()}");
                     stream.Write(msgBytes, 0, msgBytes.Length);
                 }
             }
@@ -182,6 +142,170 @@ public class ExecuteEventHandler : IExternalEventHandler
                 Console.WriteLine(e);
             }
         }
+    }
+
+    private void ExecuteCommand(NetworkStream stream, dynamic sys, dynamic main, string filename, string moduleName, string projRoot)
+    {
+        dynamic runpy = DebugEventHandler.IsConnected 
+            ? Py.Import("runpy")
+            : Py.Import("execute_path");
+
+        try
+        {
+            if (!string.IsNullOrEmpty(moduleName))
+            {
+                sys.path.append(projRoot);
+                runpy.run_module(moduleName, run_name: "__main__");
+            }
+            else
+            {
+                runpy.run_path(filename, run_name: "__main__");
+            }
+        }
+        catch (Exception ex)
+        {
+            if (ex.Source != "Python.Runtime" || !DebugEventHandler.IsConnected)
+            {
+                throw;
+            }
+        }
+
+        if (!DebugEventHandler.IsConnected && main.traceback != null)
+        {
+            // Convert traceback to string and split into lines (normalize CRLF)
+            string tb = main.traceback.ToString();
+            string normalized = tb.Replace("\r\n", "\n").Replace("\r", "\n");
+            string[] lines = normalized.Split('\n');
+
+            // Find first line that contains the filename
+            int startIndex = -1;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (!string.IsNullOrEmpty(lines[i]) && lines[i].Contains(filename))
+                {
+                    startIndex = i;
+                    break;
+                }
+            }
+
+            // If found, build a trimmed traceback starting from that line; otherwise use original
+            string trimmed;
+            if (startIndex >= 0)
+            {
+                var sb = new StringBuilder();
+                for (int i = startIndex; i < lines.Length; i++)
+                {
+                    if (i > startIndex)
+                        sb.Append(Environment.NewLine);
+                    sb.Append(lines[i]);
+                }
+                trimmed = sb.ToString();
+            }
+            else
+            {
+                trimmed = tb;
+            }
+
+            byte[] msgBytes = Encoding.UTF8.GetBytes($"@stderr{trimmed}");
+            stream.Write(msgBytes, 0, msgBytes.Length);
+        }
+    }
+
+    /// <summary>
+    /// Compute the Python importable module name for a given file by searching upward for package directories (contain __init__.py).
+    /// Stop searching when reaching explicitProjectRoot (if provided) or when a likely PyCharm project root is found (.idea, .git, pyproject.toml, setup.py, setup.cfg).
+    /// Returns a dot-separated module name (e.g. "package.subpackage.module") or the filename without extension if no packages are found.
+    /// </summary>
+    private static string GetModuleName(string filename, out string projectRoot)
+    {
+        projectRoot = null;
+
+        if (string.IsNullOrEmpty(filename))
+            return string.Empty;
+
+        string fileFullPath;
+        try
+        {
+            fileFullPath = Path.GetFullPath(filename);
+        }
+        catch
+        {
+            return string.Empty;
+        }
+
+        string fileDir = Path.GetDirectoryName(fileFullPath);
+        if (string.IsNullOrEmpty(fileDir))
+            return Path.GetFileNameWithoutExtension(fileFullPath);
+
+        // If no explicit project root, search upwards for project markers
+        if (projectRoot == null)
+        {
+            string cur = fileDir;
+            while (!string.IsNullOrEmpty(cur))
+            {
+                if (Directory.Exists(Path.Combine(cur, ".idea"))
+                    || Directory.Exists(Path.Combine(cur, ".git"))
+                    || File.Exists(Path.Combine(cur, "pyproject.toml"))
+                    || File.Exists(Path.Combine(cur, "setup.py"))
+                    || File.Exists(Path.Combine(cur, "setup.cfg")))
+                {
+                    try
+                    {
+                        projectRoot = Path.GetFullPath(cur);
+                    }
+                    catch
+                    {
+                        projectRoot = cur;
+                    }
+                    break;
+                }
+
+                string parent = Path.GetDirectoryName(cur);
+                if (string.IsNullOrEmpty(parent) || string.Equals(parent, cur, StringComparison.OrdinalIgnoreCase))
+                    break;
+                cur = parent;
+            }
+        }
+
+        // Walk upwards from the file's directory, collecting package folder names that contain __init__.py
+        var packageParts = new List<string>();
+        string current = fileDir;
+        while (!string.IsNullOrEmpty(current))
+        {
+            // If we've found a project root and we've reached it, stop searching (do not include the project root itself)
+            if (!string.IsNullOrEmpty(projectRoot))
+            {
+                try
+                {
+                    string normalizedCurrent = Path.GetFullPath(current).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                    string normalizedRoot = Path.GetFullPath(projectRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                    if (string.Equals(normalizedCurrent, normalizedRoot, StringComparison.OrdinalIgnoreCase))
+                        break;
+                }
+                catch
+                {
+                    // ignore and continue
+                }
+            }
+
+            if (File.Exists(Path.Combine(current, "__init__.py")))
+            {
+                packageParts.Add(Path.GetFileName(current));
+            }
+
+            string parent = Path.GetDirectoryName(current);
+            if (string.IsNullOrEmpty(parent) || string.Equals(parent, current, StringComparison.OrdinalIgnoreCase))
+                break;
+            current = parent;
+        }
+
+        packageParts.Reverse();
+
+        var moduleParts = new List<string>(packageParts);
+        moduleParts.Add(Path.GetFileNameWithoutExtension(fileFullPath));
+
+        string moduleName = string.Join(".", moduleParts).Trim('.');
+        return moduleName;
     }
 
     public static void Start()
