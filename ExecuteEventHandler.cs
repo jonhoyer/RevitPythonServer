@@ -79,8 +79,48 @@ public class ExecuteEventHandler : IExternalEventHandler
 
                             try
                             {
-                                dynamic runpy = Py.Import("runpy");
+                                dynamic runpy = Py.Import("execute_path");
                                 runpy.run_path(filename, run_name: "__main__");
+                                
+                                if (main.traceback != null)
+                                {
+                                    // Convert traceback to string and split into lines (normalize CRLF)
+                                    string tb = main.traceback.ToString();
+                                    string normalized = tb.Replace("\r\n", "\n").Replace("\r", "\n");
+                                    string[] lines = normalized.Split('\n');
+
+                                    // Find first line that contains the filename
+                                    int startIndex = -1;
+                                    for (int i = 0; i < lines.Length; i++)
+                                    {
+                                        if (!string.IsNullOrEmpty(lines[i]) && lines[i].Contains(filename))
+                                        {
+                                            startIndex = i;
+                                            break;
+                                        }
+                                    }
+
+                                    // If found, build a trimmed traceback starting from that line; otherwise use original
+                                    string trimmed;
+                                    if (startIndex >= 0)
+                                    {
+                                        var sb = new StringBuilder();
+                                        for (int i = startIndex; i < lines.Length; i++)
+                                        {
+                                            if (i > startIndex)
+                                                sb.Append(Environment.NewLine);
+                                            sb.Append(lines[i]);
+                                        }
+                                        trimmed = sb.ToString();
+                                    }
+                                    else
+                                    {
+                                        trimmed = tb;
+                                    }
+
+                                    byte[] msgBytes = Encoding.UTF8.GetBytes($"@stderr{trimmed}");
+                                    stream.Write(msgBytes, 0, msgBytes.Length);
+                                }
                             }
                             catch (Exception ex)
                             {
@@ -89,22 +129,8 @@ public class ExecuteEventHandler : IExternalEventHandler
                                 {
                                     File.WriteAllText(filename, "import pydevd_trace\n" + code);
 
-                                    try
-                                    {
-                                        dynamic runpy = Py.Import("runpy");
-                                        runpy.run_path(filename, run_name: "__main__");
-                                    }
-                                    catch
-                                    {
-                                        byte[] msgBytes = Encoding.UTF8.GetBytes(ex.Message);
-                                        stream.Write(msgBytes, 0, msgBytes.Length);
-                                    }
-                                    finally
-                                    {
-                                        if (DebugEventHandler.IsConnected
-                                            && !code.Contains("import pydevd_trace"))
-                                            File.WriteAllText(filename, code);
-                                    }
+                                    dynamic runpy = Py.Import("execute_path");
+                                    runpy.run_path(filename, run_name: "__main__");
                                 }
                                 else
                                 {
@@ -147,9 +173,7 @@ public class ExecuteEventHandler : IExternalEventHandler
                 }
                 catch (Exception ex)
                 {
-                    var responseObj = new { exitCode = 1, message = ex };
-                    string responseJson = JsonConvert.SerializeObject(responseObj);
-                    byte[] msgBytes = Encoding.UTF8.GetBytes(responseJson);
+                    byte[] msgBytes = Encoding.UTF8.GetBytes($"$$$Exception$$$ {ex.Message}");
                     stream.Write(msgBytes, 0, msgBytes.Length);
                 }
             }
