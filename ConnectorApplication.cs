@@ -16,6 +16,7 @@ public class ConnectorApplication : IExternalApplication
 
         if (app.IsLateAddinLoading)
         {
+            Paths.Start();
             DebugEventHandler.Start();
             ExecuteEventHandler.Start();
             AssemblyFileMonitor.Start();
@@ -35,6 +36,7 @@ public class ConnectorApplication : IExternalApplication
     {
         app.ControlledApplication.ApplicationInitialized -= OnApplicationInitialized;
 
+        Paths.Stop();
         DebugEventHandler.Stop();
         ExecuteEventHandler.Stop();
         PythonFileMonitor.Stop();
@@ -51,6 +53,7 @@ public class ConnectorApplication : IExternalApplication
 
     private static void OnApplicationInitialized(object sender, ApplicationInitializedEventArgs e)
     {
+        Paths.Start();
         DebugEventHandler.Start();
         ExecuteEventHandler.Start();
         AssemblyFileMonitor.Start();

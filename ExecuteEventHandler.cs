@@ -51,6 +51,8 @@ public class ExecuteEventHandler : IExternalEventHandler
                             string filename = msg["filename"]!.ToString();
                             string[] args = msg["args"]!.ToObject<string[]>();
 
+                            PythonFileMonitor.AddFileAndPath(filename);
+
                             sys.argv = new PyList();
                             sys.argv.append(new PyString(filename));
                             foreach (var arg in args)
@@ -124,6 +126,8 @@ public class ExecuteEventHandler : IExternalEventHandler
                             string filename = msg["filename"]!.ToObject<string>();
                             string methodname = msg["methodname"]!.ToObject<string>();
                             string folderName = Path.GetDirectoryName(filename);
+
+                            PythonFileMonitor.AddFileAndPath(filename);
 
                             dynamic pytest = Py.Import("pytest");
                             pytest.args = new PyList();

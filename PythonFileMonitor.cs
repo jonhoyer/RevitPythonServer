@@ -11,8 +11,8 @@ namespace PyCharmConnector
 
         public static void AddFileAndPath(string filePath)
         {
-            if (string.IsNullOrWhiteSpace(filePath)
-                && Path.GetDirectoryName(Path.GetFullPath(filePath)) is { } fullPath
+            if (!string.IsNullOrWhiteSpace(filePath)
+                && Path.GetDirectoryName(filePath) is { } fullPath
                 && Directory.Exists(fullPath)
                 && !_paths.Contains(fullPath))
             {

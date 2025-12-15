@@ -23,12 +23,9 @@ public static class Paths
     public static string PathToLib { get; private set; }
     public static string PathToScripts { get; private set; }
 
-    public static string PathToPyCharm { get; private set; } =
-        @"C:\Program Files\JetBrains\PyCharm 2024.3.6";
-    public static string PathToPydevd { get; private set; } =
-        @"C:\Program Files\JetBrains\PyCharm 2024.3.6\debug-eggs\pydevd-pycharm";
-    public static string PathToHelpers { get; private set; } =
-        @"C:\Program Files\JetBrains\PyCharm 2024.3.6\plugins\python-ce\helpers\pycharm";
+    public static string PathToPyCharm { get; private set; }
+    public static string PathToPydevd { get; private set; }
+    public static string PathToHelpers { get; private set; }
 
     public static void Setup()
     {
