@@ -51,6 +51,31 @@ public class DebugEventHandler : IExternalEventHandler
         }
     }
 
+    public static void StopTrace()
+    {
+        // Delegate actual work into the Python instance so we keep handler tiny.
+        try
+        {
+            using (Py.GIL())
+            {
+                try
+                {
+                    dynamic sys = Py.Import("sys");
+                    if (sys.modules.__contains__("pydevd_stoptrace"))
+                        sys.modules.pop("pydevd_stoptrace");
+                    PythonEngine.Exec("import pydevd_stoptrace");
+                }
+                catch (Exception)
+                {
+                }
+            }
+        }
+        catch
+        {
+            // swallow - keep handler robust
+        }
+    }
+
     public static void Start()
     {
         // avoid creating duplicate background threads
@@ -80,7 +105,6 @@ public class DebugEventHandler : IExternalEventHandler
                                     // first time we detect this process listening on the port -> execute task
                                     try
                                     {
-                                        Paths.SetupPathToPyCharm(process);
                                         DebugExternalEvent.Raise();
                                         SuspendEventHandler.StartPollThread();
                                         _connectedProcesses[process.Id] = process;
@@ -97,6 +121,7 @@ public class DebugEventHandler : IExternalEventHandler
                                 // process does not listen on the port anymore -> call teardown if it was previously connected
                                 try
                                 {
+                                    StopTrace();
                                     SuspendEventHandler.StopPollThread();
                                     _connectedProcesses.Remove(process.Id);
                                 }
@@ -113,6 +138,7 @@ public class DebugEventHandler : IExternalEventHandler
                             {
                                 try
                                 {
+                                    StopTrace();
                                     SuspendEventHandler.StopPollThread();
                                     _connectedProcesses.Remove(process.Id);
                                 }
@@ -132,6 +158,7 @@ public class DebugEventHandler : IExternalEventHandler
                         {
                             try
                             {
+                                StopTrace();
                                 SuspendEventHandler.StopPollThread();
                                 _connectedProcesses.Remove(pid);
                             }
