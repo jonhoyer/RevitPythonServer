@@ -2,6 +2,8 @@ using Python.Runtime;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace PyCharmConnector
 {
@@ -9,6 +11,10 @@ namespace PyCharmConnector
     {
         private static readonly HashSet<string> _paths = new();
         private static readonly HashSet<FileSystemWatcher> _watchers = new();
+
+        // Task chain used to serialize file-change handling.
+        private static Task _lastTask = Task.CompletedTask;
+        private static readonly object _taskLock = new();
 
         public static bool IsFolderTracked(string folderPath)
         {
@@ -82,24 +88,57 @@ namespace PyCharmConnector
         {
             string changedFile = Path.GetFullPath(e.FullPath);
 
-            using (Py.GIL())
+            // Create a worker task that will wait for previously scheduled tasks to finish
+            // before executing. This serializes the actual work while starting a new task
+            // immediately on each event.
+            lock (_taskLock)
             {
-                dynamic sys = Py.Import("sys");
-                var keys = sys.modules.keys();
-                foreach (PyObject key in keys)
+                var previous = _lastTask;
+
+                // Schedule the new work on the threadpool (background).
+                var current = Task.Run(() =>
                 {
-                    dynamic module = sys.modules.get(key);
-
-                    if (module == null)
-                        continue;
-
-                    if (module.__dict__.__contains__("__file__")
-                        && module.__file__ == changedFile)
+                    try
                     {
-                        sys.modules.pop(key);
-                        break;
+                        // Wait for any previously scheduled handler to finish.
+                        try
+                        {
+                            previous.Wait();
+                        }
+                        catch
+                        {
+                            // Swallow exceptions from previous task to ensure chain continues.
+                        }
+
+                        // Perform the Python module unload while holding the GIL.
+                        using (Py.GIL())
+                        {
+                            dynamic sys = Py.Import("sys");
+                            var keys = sys.modules.keys();
+                            foreach (PyObject key in keys)
+                            {
+                                dynamic module = sys.modules.get(key);
+
+                                if (module == null)
+                                    continue;
+
+                                if (module.__dict__.__contains__("__file__")
+                                    && module.__file__ == changedFile)
+                                {
+                                    sys.modules.pop(key);
+                                    break;
+                                }
+                            }
+                        }
                     }
-                }
+                    catch
+                    {
+                        // Intentionally swallow to avoid unobserved task exceptions
+                        // breaking the serial chain. If you have logging, log here.
+                    }
+                });
+
+                _lastTask = current;
             }
         }
 
@@ -117,6 +156,19 @@ namespace PyCharmConnector
 
             _watchers.Clear();
             _paths.Clear();
+
+            // Optionally wait for outstanding handlers to complete when stopping.
+            try
+            {
+                lock (_taskLock)
+                {
+                    _lastTask.Wait();
+                }
+            }
+            catch
+            {
+                // ignore
+            }
         }
     }
 }
