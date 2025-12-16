@@ -14,10 +14,18 @@ public class SocketWriter
 
     public void write(string text)
     {
-        if (string.IsNullOrEmpty(text)) return;
-        var data = Encoding.UTF8.GetBytes(text);
-        _stream.Write(data, 0, data.Length);
-        _stream.Flush();
+        if (!string.IsNullOrEmpty(text))
+        {
+            try
+            {
+                var data = Encoding.UTF8.GetBytes(text);
+                _stream.Write(data, 0, data.Length);
+                _stream.Flush();
+            }
+            catch (System.ObjectDisposedException)
+            {
+            }
+        }
     }
 
     public void flush() { }
