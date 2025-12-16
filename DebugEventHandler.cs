@@ -1,10 +1,12 @@
-﻿using Autodesk.Revit.UI;
+﻿using Autodesk.Revit.DB;
+using Autodesk.Revit.UI;
 using Python.Runtime;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Net.NetworkInformation;
+using System.Reflection;
 using System.Text;
 using System.Threading;
 
@@ -35,10 +37,9 @@ public class DebugEventHandler : IExternalEventHandler
                 try
                 {
                     Python.SetupVariables(app);
-                    dynamic sys = Py.Import("sys");
-                    if (sys.modules.__contains__("pydevd_trace"))
-                        sys.modules.pop("pydevd_trace");
-                    PythonEngine.Exec("import pydevd_trace");
+
+                    dynamic db = Py.Import("pydevd_pycharm");
+                    db.settrace(host: "localhost", port: 9001, stdoutToServer: true, stderrToServer: true, suspend: false);
                 }
                 catch (Exception)
                 {
@@ -60,10 +61,10 @@ public class DebugEventHandler : IExternalEventHandler
             {
                 try
                 {
+                    dynamic db = Py.Import("pydevd_pycharm");
                     dynamic sys = Py.Import("sys");
-                    if (sys.modules.__contains__("pydevd_stoptrace"))
-                        sys.modules.pop("pydevd_stoptrace");
-                    PythonEngine.Exec("import pydevd_stoptrace");
+                    db.stoptrace();
+                    sys.settrace(null);
                 }
                 catch (Exception)
                 {
