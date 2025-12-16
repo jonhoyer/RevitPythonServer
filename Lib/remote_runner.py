@@ -90,7 +90,7 @@ def send_message(message):
             if response.startswith("@stderr"):
                 sys.stderr.write(response.removeprefix("@stderr"))
             else:
-                sys.stdout.write(data.decode("utf-8"))
+                sys.stdout.write(response)
             if not data:
                 break
         sys.stdout.flush()
@@ -105,17 +105,8 @@ def send_test_message(message):
             if not data:
                 break
             response.extend(data)
-            sys.stdout.write(data.decode("utf-8"))
-            sys.stdout.flush()
+        # sys.stdout.flush()
         return response.decode("utf-8") if response else None
-
-def send_test_to_remote(filename, methodname):
-    message = {
-        "command": "pytest",
-        "filename": filename,
-        "methodname": methodname
-    }
-    return send_test_message(message)
 
 def execute_remote(args):
     if not args:
@@ -134,6 +125,14 @@ def execute_remote(args):
         "args": args[1:]
     }
     send_message(message)
+
+def send_test_to_remote(filename, methodname):
+    message = {
+        "command": "pytest",
+        "filename": filename,
+        "methodname": methodname
+    }
+    return send_test_message(message)
 
 def delegate_to_real_python(argv):
     # Run the real interpreter and wait, preserving exit code
