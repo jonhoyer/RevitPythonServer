@@ -1,4 +1,5 @@
 using Python.Runtime;
+using System;
 using System.Collections.Generic;
 using System.IO;
 
@@ -9,14 +10,58 @@ namespace PyCharmConnector
         private static readonly HashSet<string> _paths = new();
         private static readonly HashSet<FileSystemWatcher> _watchers = new();
 
-        public static void AddFileAndPath(string filePath)
+        public static bool IsFolderTracked(string folderPath)
         {
-            if (!string.IsNullOrWhiteSpace(filePath)
-                && Path.GetDirectoryName(filePath) is { } fullPath
-                && Directory.Exists(fullPath)
-                && !_paths.Contains(fullPath))
+            if (string.IsNullOrWhiteSpace(folderPath))
+                return false;
+
+            try
             {
-                var watcher = new FileSystemWatcher(fullPath, "*.py")
+                var full = Path.GetFullPath(folderPath);
+                return _paths.Contains(full);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public static void MonitorFolderAndSubFolders(string folderPath)
+        {
+            if (string.IsNullOrWhiteSpace(folderPath))
+                return;
+
+            string fullRoot;
+            try
+            {
+                fullRoot = Path.GetFullPath(folderPath);
+            }
+            catch
+            {
+                return;
+            }
+
+            if (!Directory.Exists(fullRoot))
+                return;
+
+            // collect root and all subdirectories
+            var dirs = new List<string> { fullRoot };
+            try
+            {
+                foreach (var d in Directory.EnumerateDirectories(fullRoot, "*", SearchOption.AllDirectories))
+                    dirs.Add(d);
+            }
+            catch
+            {
+                // ignore directories we can't access
+            }
+
+            foreach (var dir in dirs)
+            {
+                if (string.IsNullOrWhiteSpace(dir) || _paths.Contains(dir))
+                    continue;
+
+                var watcher = new FileSystemWatcher(dir, "*.py")
                 {
                     IncludeSubdirectories = false,
                     NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName
@@ -29,6 +74,7 @@ namespace PyCharmConnector
                 watcher.EnableRaisingEvents = true;
 
                 _watchers.Add(watcher);
+                _paths.Add(dir);
             }
         }
 
@@ -68,6 +114,9 @@ namespace PyCharmConnector
                 _watcher.Deleted -= OnFileChanged;
                 _watcher.Dispose();
             }
+
+            _watchers.Clear();
+            _paths.Clear();
         }
     }
 }

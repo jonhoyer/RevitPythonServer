@@ -53,7 +53,8 @@ public class ExecuteEventHandler : IExternalEventHandler
 
                             string moduleName = GetModuleName(filename, out string projRoot);
 
-                            PythonFileMonitor.AddFileAndPath(filename);
+                            if (!PythonFileMonitor.IsFolderTracked(projRoot))
+                                PythonFileMonitor.MonitorFolderAndSubFolders(projRoot);
 
                             sys.argv = new PyList();
                             sys.argv.append(new PyString(filename));
@@ -113,7 +114,9 @@ public class ExecuteEventHandler : IExternalEventHandler
                             string methodname = msg["methodname"]!.ToObject<string>();
                             string folderName = Path.GetDirectoryName(filename);
 
-                            PythonFileMonitor.AddFileAndPath(filename);
+                            var projRoot = FindProjectRoot(folderName);
+                            if (!PythonFileMonitor.IsFolderTracked(projRoot))
+                                PythonFileMonitor.MonitorFolderAndSubFolders(projRoot);
 
                             dynamic pytest = Py.Import("pytest");
                             pytest.args = new PyList();
@@ -146,7 +149,7 @@ public class ExecuteEventHandler : IExternalEventHandler
 
     private void ExecuteCommand(NetworkStream stream, dynamic sys, dynamic main, string filename, string moduleName, string projRoot)
     {
-        dynamic runpy = DebugEventHandler.IsConnected 
+        dynamic runpy = DebugEventHandler.IsConnected
             ? Py.Import("runpy")
             : Py.Import("execute_path");
 
@@ -212,6 +215,44 @@ public class ExecuteEventHandler : IExternalEventHandler
     }
 
     /// <summary>
+    /// Search upward from <paramref name="startDirectory"/> for a likely project root.
+    /// Project markers: .idea, .git, pyproject.toml, setup.py, setup.cfg.
+    /// Returns the full path to the project root if found; otherwise null.
+    /// </summary>
+    private static string FindProjectRoot(string startDirectory)
+    {
+        if (string.IsNullOrEmpty(startDirectory))
+            return null;
+
+        string cur = startDirectory;
+        while (!string.IsNullOrEmpty(cur))
+        {
+            if (Directory.Exists(Path.Combine(cur, ".idea"))
+                || Directory.Exists(Path.Combine(cur, ".git"))
+                || File.Exists(Path.Combine(cur, "pyproject.toml"))
+                || File.Exists(Path.Combine(cur, "setup.py"))
+                || File.Exists(Path.Combine(cur, "setup.cfg")))
+            {
+                try
+                {
+                    return Path.GetFullPath(cur);
+                }
+                catch
+                {
+                    return cur;
+                }
+            }
+
+            string parent = Path.GetDirectoryName(cur);
+            if (string.IsNullOrEmpty(parent) || string.Equals(parent, cur, StringComparison.OrdinalIgnoreCase))
+                break;
+            cur = parent;
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// Compute the Python importable module name for a given file by searching upward for package directories (contain __init__.py).
     /// Stop searching when reaching explicitProjectRoot (if provided) or when a likely PyCharm project root is found (.idea, .git, pyproject.toml, setup.py, setup.cfg).
     /// Returns a dot-separated module name (e.g. "package.subpackage.module") or the filename without extension if no packages are found.
@@ -235,37 +276,10 @@ public class ExecuteEventHandler : IExternalEventHandler
 
         string fileDir = Path.GetDirectoryName(fileFullPath);
         if (string.IsNullOrEmpty(fileDir))
-            return Path.GetFileNameWithoutExtension(fileFullPath);
+            return null;
 
-        // If no explicit project root, search upwards for project markers
-        if (projectRoot == null)
-        {
-            string cur = fileDir;
-            while (!string.IsNullOrEmpty(cur))
-            {
-                if (Directory.Exists(Path.Combine(cur, ".idea"))
-                    || Directory.Exists(Path.Combine(cur, ".git"))
-                    || File.Exists(Path.Combine(cur, "pyproject.toml"))
-                    || File.Exists(Path.Combine(cur, "setup.py"))
-                    || File.Exists(Path.Combine(cur, "setup.cfg")))
-                {
-                    try
-                    {
-                        projectRoot = Path.GetFullPath(cur);
-                    }
-                    catch
-                    {
-                        projectRoot = cur;
-                    }
-                    break;
-                }
-
-                string parent = Path.GetDirectoryName(cur);
-                if (string.IsNullOrEmpty(parent) || string.Equals(parent, cur, StringComparison.OrdinalIgnoreCase))
-                    break;
-                cur = parent;
-            }
-        }
+        // Find project root by delegating to helper
+        projectRoot = FindProjectRoot(fileDir);
 
         // Walk upwards from the file's directory, collecting package folder names that contain __init__.py
         var packageParts = new List<string>();
