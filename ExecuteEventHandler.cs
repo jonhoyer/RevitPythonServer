@@ -1,3 +1,4 @@
+using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using Newtonsoft.Json.Linq;
 using Python.Runtime;
@@ -39,7 +40,6 @@ public class ExecuteEventHandler : IExternalEventHandler
 
                 dynamic sys = Py.Import("sys");
                 dynamic main = Py.Import("main");
-                main.stream = stream;
 
                 try
                 {
@@ -63,21 +63,16 @@ public class ExecuteEventHandler : IExternalEventHandler
 
                             string code = File.ReadAllText(filename);
 
+                            sys.stdout = new SocketWriter(stream, 1);
+                            sys.stderr = new SocketWriter(stream, 2);
+
                             if (DebugEventHandler.IsConnected)
                             {
-                                sys.stdout = new SilentSocketWriter(stream, 1);
-                                sys.stderr = new SilentSocketWriter(stream, 2);
-
                                 var keys = sys.modules.keys();
                                 if (sys.modules.__contains__("pydevd_trace"))
                                     sys.modules.pop("pydevd_trace");
                                 if (!code.Contains("import pydevd_trace"))
                                     File.WriteAllText(filename, "import pydevd_trace; " + code);
-                            }
-                            else
-                            {
-                                sys.stdout = new SocketWriter(stream, 1);
-                                sys.stderr = new SocketWriter(stream, 2);
                             }
 
                             try
@@ -117,6 +112,8 @@ public class ExecuteEventHandler : IExternalEventHandler
                             var projRoot = FindProjectRoot(folderName);
                             if (!PythonFileMonitor.IsFolderTracked(projRoot))
                                 PythonFileMonitor.MonitorFolderAndSubFolders(projRoot);
+
+                            sys.path.append(projRoot);
 
                             dynamic pytest = Py.Import("pytest");
                             pytest.args = new PyList();
