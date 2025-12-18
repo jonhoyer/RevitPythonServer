@@ -39,9 +39,6 @@ public class ExecuteEventHandler : IExternalEventHandler
             {
                 Python.SetupVariables(app);
 
-                dynamic sys = Py.Import("sys");
-                dynamic main = Py.Import("main");
-
                 try
                 {
                     if (JObject.Parse(request) is { } msg
@@ -54,31 +51,28 @@ public class ExecuteEventHandler : IExternalEventHandler
 
                             string moduleName = GetModuleName(filename, out string projRoot);
 
-                            if (!PythonFileMonitor.IsFolderTracked(projRoot))
-                                PythonFileMonitor.MonitorFolderAndSubFolders(projRoot);
-
-                            sys.argv = new PyList();
-                            sys.argv.append(new PyString(filename));
+                            Python.sys.argv = new PyList();
+                            Python.sys.argv.append(new PyString(filename));
                             foreach (var arg in args)
-                                sys.argv.append(new PyString(arg));
+                                Python.sys.argv.append(new PyString(arg));
 
                             string code = File.ReadAllText(filename);
 
-                            sys.stdout = new SocketWriter(stream, 1);
-                            sys.stderr = new SocketWriter(stream, 2);
+                            Python.sys.stdout = new SocketWriter(stream, 1);
+                            Python.sys.stderr = new SocketWriter(stream, 2);
 
                             if (DebugEventHandler.IsConnected)
                             {
-                                var keys = sys.modules.keys();
-                                if (sys.modules.__contains__("pydevd_trace"))
-                                    sys.modules.pop("pydevd_trace");
+                                var keys = Python.sys.modules.keys();
+                                if (Python.sys.modules.__contains__("pydevd_trace"))
+                                    Python.sys.modules.pop("pydevd_trace");
                                 if (!code.Contains("import pydevd_trace"))
                                     File.WriteAllText(filename, "import pydevd_trace; " + code);
                             }
 
                             try
                             {
-                                ExecuteCommand(stream, sys, main, filename, moduleName, projRoot);
+                                ExecuteCommand(stream, filename);
                             }
                             catch (Exception ex)
                             {
@@ -87,7 +81,7 @@ public class ExecuteEventHandler : IExternalEventHandler
                                 {
                                     File.WriteAllText(filename, "import pydevd_trace\n" + code);
 
-                                    ExecuteCommand(stream, sys, main, filename, moduleName, projRoot);
+                                    ExecuteCommand(stream, filename);
                                 }
                                 else
                                 {
@@ -103,8 +97,8 @@ public class ExecuteEventHandler : IExternalEventHandler
                         }
                         else if (command == "pytest")
                         {
-                            sys.stdout = new SilentSocketWriter(stream, 1);
-                            sys.stderr = new SilentSocketWriter(stream, 2);
+                            Python.sys.stdout = new SilentSocketWriter(stream, 1);
+                            Python.sys.stderr = new SilentSocketWriter(stream, 2);
 
                             string filename = msg["filename"]!.ToObject<string>();
                             string methodname = msg["methodname"]!.ToObject<string>();
@@ -114,14 +108,10 @@ public class ExecuteEventHandler : IExternalEventHandler
                             if (!PythonFileMonitor.IsFolderTracked(projRoot))
                                 PythonFileMonitor.MonitorFolderAndSubFolders(projRoot);
 
-                            dynamic inspect = Py.Import("inspect");
-                            string directory = Path.GetDirectoryName(filename);
-                            sys.path.append(directory);
+                            Python.sys.path.append(Path.GetDirectoryName(filename));
 
                             dynamic module = Py.Import(moduleName);
                             dynamic targetMethod = module.GetAttr(methodname);
-
-                            dynamic builtins = Py.Import("builtins");
 
                             // 2. Scan the module for all functions marked as fixtures
                             var availableFixtures = new Dictionary<string, dynamic>();
@@ -130,16 +120,16 @@ public class ExecuteEventHandler : IExternalEventHandler
                                 string name = attrName.ToString();
                                 dynamic obj = module.GetAttr(name);
 
-                                if (builtins.hasattr(obj, "_is_fixture"))
+                                if (Python.builtins.hasattr(obj, "_is_fixture"))
                                 {
                                     availableFixtures[name] = obj;
                                 }
                             }
 
-                            main.traceback = null;
+                            Python.main.traceback = null;
 
                             // 3. Inspect the target method's signature to see what it needs
-                            dynamic args = ResolveFixtureArguments(targetMethod, availableFixtures, inspect, main, filename, stream);
+                            dynamic args = ResolveFixtureArguments(targetMethod, availableFixtures, filename, stream);
                             if (args == null) return;
 
                             // 4. Run the final method with injected fixtures
@@ -149,9 +139,9 @@ public class ExecuteEventHandler : IExternalEventHandler
                                 dynamic runpy = Py.Import("execute_path");
                                 runpy.run_test_method(targetMethod, args, new PyDict());
 
-                                if (main.traceback != null)
+                                if (Python.main.traceback != null)
                                 {
-                                    byte[] msgBytes = Encoding.UTF8.GetBytes(TrimTraceback(main, filename));
+                                    byte[] msgBytes = Encoding.UTF8.GetBytes(TrimTraceback(filename));
                                     stream.Write(msgBytes, 0, msgBytes.Length);
                                 }
                             }
@@ -176,9 +166,9 @@ public class ExecuteEventHandler : IExternalEventHandler
         }
     }
 
-    private PyList ResolveFixtureArguments(dynamic targetMethod, Dictionary<string, dynamic> availableFixtures, dynamic inspect, dynamic main, string filename, NetworkStream stream)
+    private PyList ResolveFixtureArguments(dynamic targetMethod, Dictionary<string, dynamic> availableFixtures, string filename, NetworkStream stream)
     {
-        dynamic signature = inspect.signature(targetMethod);
+        dynamic signature = Python.inspect.signature(targetMethod);
         dynamic parameters = signature.parameters;
         dynamic args = new PyList();
 
@@ -191,16 +181,16 @@ public class ExecuteEventHandler : IExternalEventHandler
                 dynamic fixture = availableFixtures[paramName];
 
                 // Recursively resolve dependencies for the fixture
-                dynamic fixtureArgs = ResolveFixtureArguments(fixture, availableFixtures, inspect, main, filename, stream);
+                dynamic fixtureArgs = ResolveFixtureArguments(fixture, availableFixtures, filename, stream);
                 if (fixtureArgs == null)
                     return null;
 
                 dynamic runpy = Py.Import("execute_path");
                 dynamic fixtureValue = runpy.run_test_method(fixture, fixtureArgs, new PyDict());
 
-                if (main.traceback != null)
+                if (Python.main.traceback != null)
                 {
-                    byte[] msgBytes = Encoding.UTF8.GetBytes(TrimTraceback(main, filename));
+                    byte[] msgBytes = Encoding.UTF8.GetBytes(TrimTraceback(filename));
                     stream.Write(msgBytes, 0, msgBytes.Length);
                     return null;
                 }
@@ -223,8 +213,12 @@ public class ExecuteEventHandler : IExternalEventHandler
         return args;
     }
 
-    private void ExecuteCommand(NetworkStream stream, dynamic sys, dynamic main, string filename, string moduleName, string projRoot)
+    private void ExecuteCommand(NetworkStream stream, string filename)
     {
+        var moduleName = GetModuleName(filename, out string projRoot);
+        if (!PythonFileMonitor.IsFolderTracked(projRoot))
+            PythonFileMonitor.MonitorFolderAndSubFolders(projRoot);
+
         dynamic runpy = DebugEventHandler.IsConnected
             ? Py.Import("runpy")
             : Py.Import("execute_path");
@@ -233,7 +227,7 @@ public class ExecuteEventHandler : IExternalEventHandler
         {
             if (!string.IsNullOrEmpty(moduleName))
             {
-                sys.path.append(projRoot);
+                Python.sys.path.append(projRoot);
                 runpy.run_module(moduleName, run_name: "__main__");
             }
             else
@@ -249,20 +243,20 @@ public class ExecuteEventHandler : IExternalEventHandler
             }
         }
 
-        if (!DebugEventHandler.IsConnected && main.traceback != null)
+        if (!DebugEventHandler.IsConnected && Python.main.traceback != null)
         {
-            byte[] msgBytes = Encoding.UTF8.GetBytes($"@stderr{TrimTraceback(main, filename)}");
+            byte[] msgBytes = Encoding.UTF8.GetBytes($"@stderr{TrimTraceback(filename)}");
             stream.Write(msgBytes, 0, msgBytes.Length);
         }
 
-        if (main.__builtins__["hasattr"](main, "traceback"))
-            main.__builtins__["delattr"](main, "traceback");
+        if (Python.builtins.hasattr(Python.main, "traceback"))
+            Python.builtins.delattr(Python.main, "traceback");
     }
 
-    private static string TrimTraceback(dynamic main, string filename)
+    private static string TrimTraceback(string filename)
     {
         // Convert traceback to string and split into lines (normalize CRLF)
-        string tb = main.traceback.ToString();
+        string tb = Python.main.traceback.ToString();
         string normalized = tb.Replace("\r\n", "\n").Replace("\r", "\n");
         string[] lines = normalized.Split('\n');
 

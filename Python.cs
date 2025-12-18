@@ -9,6 +9,11 @@ public static class Python
 {
     private static IntPtr _threadPointer;
 
+    internal static dynamic sys;
+    internal static dynamic builtins;
+    internal static dynamic inspect;
+    internal static dynamic main;
+
     public static void Setup()
     {
         Environment.SetEnvironmentVariable(
@@ -24,15 +29,19 @@ public static class Python
         Runtime.PythonDLL = @$"{Paths.PathToPython}\{Paths.PythonVersion}.dll";
         PythonEngine.Initialize();
         _threadPointer = PythonEngine.BeginAllowThreads();
+
+        using (Py.GIL())
+        {
+            sys = Py.Import("sys");
+            builtins = Py.Import("builtins");
+            inspect = Py.Import("inspect");
+            main = Py.Import("main");
+        }
     }
 
     public static dynamic SetupVariables(UIApplication app)
     {
-        dynamic sys = Py.Import("sys");
-
         sys.path.append(Paths.PathToLib);
-        // sys.path.append(Paths.PathToScripts);
-
         sys.path.append(Paths.PathToPydevd);
         sys.path.append(Paths.PathToHelpers);
 
