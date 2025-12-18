@@ -118,24 +118,34 @@ public class ExecuteEventHandler : IExternalEventHandler
                             sys.path.append(projRoot);
 
                             dynamic pytest = Py.Import("pytest");
-                            pytest.args = new PyList();
-                            pytest.args.append(@$"--rootdir={projRoot}");
-                            pytest.args.append($"{filename}::{methodname}");
+                            dynamic json_plugin = Py.Import("pytest_jsonreport.plugin");
 
-                            string tempReportPath = Path.Combine(Path.GetTempPath(), $"pytest-report-{Guid.NewGuid():N}.json");
-                            pytest.args.append("--json-report");
-                            pytest.args.append($"--json-report-file={tempReportPath}");
+                            dynamic args = new PyList();
+                            args.append(@$"--rootdir={projRoot}");
+                            args.append($"{filename}::{methodname}");
+                            args.append($"-q");
+                            args.append($"--tb=long");
+                            args.append($"-p");
+                            args.append($"no:cacheprovider");
 
-                            pytest.main(pytest.args);
+                            dynamic plugin = json_plugin.JSONReport();
 
-                            byte[] msgBytes = Encoding.UTF8.GetBytes(tempReportPath);
+                            dynamic plugins = new PyList();
+                            plugins.append(plugin);
+
+                            dynamic json = Py.Import("json");
+
+                            var result = pytest.main(args, plugins: plugins);
+                            var report = (string)json.dumps(plugin.report);
+
+                            byte[] msgBytes = Encoding.UTF8.GetBytes(report);
                             stream.Write(msgBytes, 0, msgBytes.Length);
                         }
                     }
                 }
                 catch (Exception ex)
                 {
-                    byte[] msgBytes = Encoding.UTF8.GetBytes($"@stderr{ex.StackTrace.ToString()}");
+                    byte[] msgBytes = Encoding.UTF8.GetBytes($"@stderr{ex.Message}");
                     stream.Write(msgBytes, 0, msgBytes.Length);
                 }
             }

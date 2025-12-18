@@ -10,15 +10,17 @@ def revit(fn):
             response = None
             try:
                 from remote_runner import send_test_to_remote
-                response = send_test_to_remote(file_name, fn.__name__)
+
+                try:
+                    response = send_test_to_remote(file_name, fn.__name__)
+                except Exception as e:
+                    pytest.fail(f"An Exception occured while executing the test in revit: {e}", pytrace=False)
 
                 if (response.startswith("@stderr")):
                     pytest.fail(response.removeprefix("@stderr"), pytrace=False)
                     return
-                elif os.path.exists(response):
-                    with open(response, 'r', encoding='utf-8') as f:
-                        report = json.load(f)
-
+                else:
+                    report = json.loads(response)
                     exitcode = int(report['exitcode'])
                     if exitcode == 0:
                         return
@@ -53,9 +55,6 @@ def revit(fn):
                         return
             except Exception as e:
                 pytest.fail(f"Test failed: {e}", pytrace=False)
-            finally:
-                if response and os.path.exists(response):
-                    os.remove(response)
         return wrapper
     else:
         return fn
