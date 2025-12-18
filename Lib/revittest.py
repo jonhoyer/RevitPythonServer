@@ -7,6 +7,7 @@ def revit(fn):
     if not __builtins__.__contains__("__revit__"):
         def wrapper(*args, **kwargs):
             file_name = os.path.abspath(sys.modules[fn.__module__].__file__)
+            response = None
             try:
                 from remote_runner import send_test_to_remote
                 response = send_test_to_remote(file_name, fn.__name__)

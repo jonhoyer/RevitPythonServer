@@ -76,9 +76,6 @@
   </ItemGroup>
 
   <!-- Include script folder files for copying (no subfolders expected) -->
-  <ItemGroup>
-    <ScriptFilesToCopy Include="Scripts\*" />
-  </ItemGroup>
 
   <Target Name="CopyToRevitAddins" AfterTargets="Build">
     <PropertyGroup>
@@ -96,15 +93,5 @@
       <ConfigToCopy Include="$(ProjectDir)pycharmconnector.json" Condition="Exists('$(ProjectDir)pycharmconnector.json')" />
     </ItemGroup>
     <Copy SourceFiles="@(ConfigToCopy)" DestinationFolder="$(PluginFolder)" SkipUnchangedFiles="true" />
-
-    <!-- Create the single Scripts folder only (if any script files exist) -->
-    <MakeDir Directories="$(ScriptsFolder)" Condition="@(ScriptFilesToCopy) != ''" />
-
-    <!-- Copy script files from solution Scripts folder into the target Scripts folder -->
-    <Copy
-      SourceFiles="@(ScriptFilesToCopy)"
-      DestinationFolder="$(ScriptsFolder)"
-      SkipUnchangedFiles="true"
-      Condition="@(ScriptFilesToCopy) != ''" />
   </Target>
 </Project>

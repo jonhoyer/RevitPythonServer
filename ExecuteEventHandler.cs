@@ -117,7 +117,7 @@ public class ExecuteEventHandler : IExternalEventHandler
 
                             dynamic pytest = Py.Import("pytest");
                             pytest.args = new PyList();
-                            pytest.args.append(@$"--rootdir={folderName}");
+                            pytest.args.append(@$"--rootdir={projRoot}");
                             pytest.args.append($"{filename}::{methodname}");
 
                             string tempReportPath = Path.Combine(Path.GetTempPath(), $"pytest-report-{Guid.NewGuid():N}.json");

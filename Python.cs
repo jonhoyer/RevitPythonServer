@@ -31,7 +31,7 @@ public static class Python
         dynamic sys = Py.Import("sys");
 
         sys.path.append(Paths.PathToLib);
-        sys.path.append(Paths.PathToScripts);
+        // sys.path.append(Paths.PathToScripts);
 
         sys.path.append(Paths.PathToPydevd);
         sys.path.append(Paths.PathToHelpers);

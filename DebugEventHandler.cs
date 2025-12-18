@@ -61,10 +61,8 @@ public class DebugEventHandler : IExternalEventHandler
             {
                 try
                 {
-                    dynamic db = Py.Import("pydevd_pycharm");
-                    dynamic sys = Py.Import("sys");
-                    db.stoptrace();
-                    sys.settrace(null);
+                    dynamic stoptrace = Py.Import("pydevd_stoptrace");
+                    stoptrace.stoptrace();
                 }
                 catch (Exception)
                 {
