@@ -63,7 +63,14 @@ public class ConnectorApplication : IExternalApplication
         ExecuteEventHandler.ExecuteExternalEvent.Dispose();
         SuspendEventHandler.SuspendExternalEvent.Dispose();
 
-        Python.Dispose();
+        try
+        {
+            Python.Dispose();
+        }
+        catch
+        {
+            // Ignore errors on shutdown
+        }
 
         return Result.Succeeded;
     }

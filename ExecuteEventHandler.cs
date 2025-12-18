@@ -1,4 +1,3 @@
-using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using Newtonsoft.Json.Linq;
 using Python.Runtime;
@@ -111,35 +110,56 @@ public class ExecuteEventHandler : IExternalEventHandler
                             string methodname = msg["methodname"]!.ToObject<string>();
                             string folderName = Path.GetDirectoryName(filename);
 
-                            var projRoot = FindProjectRoot(folderName);
+                            var moduleName = GetModuleName(filename, out var projRoot);
                             if (!PythonFileMonitor.IsFolderTracked(projRoot))
                                 PythonFileMonitor.MonitorFolderAndSubFolders(projRoot);
 
-                            sys.path.append(projRoot);
+                            dynamic inspect = Py.Import("inspect");
+                            string directory = Path.GetDirectoryName(filename);
+                            sys.path.append(directory);
 
-                            dynamic pytest = Py.Import("pytest");
-                            dynamic json_plugin = Py.Import("pytest_jsonreport.plugin");
+                            dynamic module = Py.Import(moduleName);
+                            dynamic targetMethod = module.GetAttr(methodname);
 
-                            dynamic args = new PyList();
-                            args.append(@$"--rootdir={projRoot}");
-                            args.append($"{filename}::{methodname}");
-                            args.append($"-q");
-                            args.append($"--tb=long");
-                            args.append($"-p");
-                            args.append($"no:cacheprovider");
+                            dynamic builtins = Py.Import("builtins");
 
-                            dynamic plugin = json_plugin.JSONReport();
+                            // 2. Scan the module for all functions marked as fixtures
+                            var availableFixtures = new Dictionary<string, dynamic>();
+                            foreach (var attrName in module.GetAttr("__dict__").keys())
+                            {
+                                string name = attrName.ToString();
+                                dynamic obj = module.GetAttr(name);
 
-                            dynamic plugins = new PyList();
-                            plugins.append(plugin);
+                                if (builtins.hasattr(obj, "_is_fixture"))
+                                {
+                                    availableFixtures[name] = obj;
+                                }
+                            }
 
-                            dynamic json = Py.Import("json");
+                            main.traceback = null;
 
-                            var result = pytest.main(args, plugins: plugins);
-                            var report = (string)json.dumps(plugin.report);
+                            // 3. Inspect the target method's signature to see what it needs
+                            dynamic args = ResolveFixtureArguments(targetMethod, availableFixtures, inspect, main, filename, stream);
+                            if (args == null) return;
 
-                            byte[] msgBytes = Encoding.UTF8.GetBytes(report);
-                            stream.Write(msgBytes, 0, msgBytes.Length);
+                            // 4. Run the final method with injected fixtures
+
+                            try
+                            {
+                                dynamic runpy = Py.Import("execute_path");
+                                runpy.run_test_method(targetMethod, args, new PyDict());
+
+                                if (main.traceback != null)
+                                {
+                                    byte[] msgBytes = Encoding.UTF8.GetBytes(TrimTraceback(main, filename));
+                                    stream.Write(msgBytes, 0, msgBytes.Length);
+                                }
+                            }
+                            catch (Exception e)
+                            {
+                                byte[] msgBytes = Encoding.UTF8.GetBytes(e.Message);
+                                stream.Write(msgBytes, 0, args);
+                            }
                         }
                     }
                 }
@@ -154,6 +174,53 @@ public class ExecuteEventHandler : IExternalEventHandler
                 Console.WriteLine(e);
             }
         }
+    }
+
+    private PyList ResolveFixtureArguments(dynamic targetMethod, Dictionary<string, dynamic> availableFixtures, dynamic inspect, dynamic main, string filename, NetworkStream stream)
+    {
+        dynamic signature = inspect.signature(targetMethod);
+        dynamic parameters = signature.parameters;
+        dynamic args = new PyList();
+
+        foreach (var paramEntry in parameters.values())
+        {
+            string paramName = paramEntry.name.ToString();
+
+            if (availableFixtures.ContainsKey(paramName))
+            {
+                dynamic fixture = availableFixtures[paramName];
+
+                // Recursively resolve dependencies for the fixture
+                dynamic fixtureArgs = ResolveFixtureArguments(fixture, availableFixtures, inspect, main, filename, stream);
+                if (fixtureArgs == null)
+                    return null;
+
+                dynamic runpy = Py.Import("execute_path");
+                dynamic fixtureValue = runpy.run_test_method(fixture, fixtureArgs, new PyDict());
+
+                if (main.traceback != null)
+                {
+                    byte[] msgBytes = Encoding.UTF8.GetBytes(TrimTraceback(main, filename));
+                    stream.Write(msgBytes, 0, msgBytes.Length);
+                    return null;
+                }
+                else
+                {
+                    foreach (var item in fixtureValue)
+                    {
+                        args.append(item);
+                    }
+                }
+            }
+            else
+            {
+                byte[] msgBytes = Encoding.UTF8.GetBytes($"E       fixture '{paramName}' not found");
+                stream.Write(msgBytes, 0, msgBytes.Length);
+                return null;
+            }
+        }
+
+        return args;
     }
 
     private void ExecuteCommand(NetworkStream stream, dynamic sys, dynamic main, string filename, string moduleName, string projRoot)
@@ -184,43 +251,51 @@ public class ExecuteEventHandler : IExternalEventHandler
 
         if (!DebugEventHandler.IsConnected && main.traceback != null)
         {
-            // Convert traceback to string and split into lines (normalize CRLF)
-            string tb = main.traceback.ToString();
-            string normalized = tb.Replace("\r\n", "\n").Replace("\r", "\n");
-            string[] lines = normalized.Split('\n');
-
-            // Find first line that contains the filename
-            int startIndex = -1;
-            for (int i = 0; i < lines.Length; i++)
-            {
-                if (!string.IsNullOrEmpty(lines[i]) && lines[i].Contains(filename))
-                {
-                    startIndex = i;
-                    break;
-                }
-            }
-
-            // If found, build a trimmed traceback starting from that line; otherwise use original
-            string trimmed;
-            if (startIndex >= 0)
-            {
-                var sb = new StringBuilder();
-                for (int i = startIndex; i < lines.Length; i++)
-                {
-                    if (i > startIndex)
-                        sb.Append(Environment.NewLine);
-                    sb.Append(lines[i]);
-                }
-                trimmed = sb.ToString();
-            }
-            else
-            {
-                trimmed = tb;
-            }
-
-            byte[] msgBytes = Encoding.UTF8.GetBytes($"@stderr{trimmed}");
+            byte[] msgBytes = Encoding.UTF8.GetBytes($"@stderr{TrimTraceback(main, filename)}");
             stream.Write(msgBytes, 0, msgBytes.Length);
         }
+
+        if (main.__builtins__["hasattr"](main, "traceback"))
+            main.__builtins__["delattr"](main, "traceback");
+    }
+
+    private static string TrimTraceback(dynamic main, string filename)
+    {
+        // Convert traceback to string and split into lines (normalize CRLF)
+        string tb = main.traceback.ToString();
+        string normalized = tb.Replace("\r\n", "\n").Replace("\r", "\n");
+        string[] lines = normalized.Split('\n');
+
+        // Find first line that contains the filename
+        int startIndex = -1;
+        for (int i = 0; i < lines.Length; i++)
+        {
+            if (!string.IsNullOrEmpty(lines[i]) && lines[i].Contains(filename))
+            {
+                startIndex = i;
+                break;
+            }
+        }
+
+        // If found, build a trimmed traceback starting from that line; otherwise use original
+        string trimmed;
+        if (startIndex >= 0)
+        {
+            var sb = new StringBuilder();
+            for (int i = startIndex; i < lines.Length; i++)
+            {
+                if (i > startIndex)
+                    sb.Append(Environment.NewLine);
+                sb.Append(lines[i]);
+            }
+            trimmed = sb.ToString();
+        }
+        else
+        {
+            trimmed = tb;
+        }
+
+        return trimmed;
     }
 
     /// <summary>
