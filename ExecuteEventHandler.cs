@@ -5,7 +5,9 @@ using Python.Runtime;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading;
@@ -328,6 +330,12 @@ public class ExecuteEventHandler : IExternalEventHandler
         _stopRequested = false;
         _backgroundThread = new Thread(() =>
         {
+            while (!_stopRequested
+                   && IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(x => x.Port == PortNumber))
+            {
+                continue;
+            }
+
             var listener = new TcpListener(IPAddress.Loopback, PortNumber);
             listener.Start();
 

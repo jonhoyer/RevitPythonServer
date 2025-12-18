@@ -101,6 +101,12 @@ public class DebugEventHandler : IExternalEventHandler
                             {
                                 if (!_connectedProcesses.ContainsKey(process.Id))
                                 {
+                                    while (!_stopRequested
+                                           && IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpConnections().Any(x => x.LocalEndPoint.Port == PortNumber))
+                                    {
+                                        continue;
+                                    }
+
                                     // first time we detect this process listening on the port -> execute task
                                     try
                                     {
