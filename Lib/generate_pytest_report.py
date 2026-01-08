@@ -113,8 +113,8 @@ def get_pytest_failure_report():
                 for line in difflib.unified_diff(r_pp, l_pp, n=3, lineterm=''):
                     if line.startswith(('-', '+')) and not (line.startswith('---') or line.startswith('+++')):
                         report.append(f"E         {line}")
-        except:
-            report.append(f"E       AssertionError")
+        except Exception as e:
+            report.append(f"E       {e.__class__.__name__}: {e}")
     else:
         # Fallback if the assertion isn't a comparison or eval failed
         report.append("\n" + traceback.format_exc())

@@ -6,6 +6,8 @@ public class SocketWriter
     private readonly NetworkStream _stream;
     private readonly int _fileno;
 
+    internal static bool _stderr = false;
+
     public SocketWriter(NetworkStream stream, int fileno) // fileno: 1 for stderr; 2 for stderr
     {
         _stream = stream;
@@ -14,11 +16,16 @@ public class SocketWriter
 
     public void write(string text)
     {
+        if (text == "Traceback (most recent call last):\n")
+        {
+            _stderr = true;
+        }
+
         if (!string.IsNullOrEmpty(text))
         {
             try
             {
-                var data = Encoding.UTF8.GetBytes(text);
+                var data = Encoding.UTF8.GetBytes(_stderr ? $"@stderr{text}": text);
                 _stream.Write(data, 0, data.Length);
                 _stream.Flush();
             }

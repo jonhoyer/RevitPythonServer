@@ -1,3 +1,4 @@
+using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using Newtonsoft.Json.Linq;
 using Python.Runtime;
@@ -141,7 +142,7 @@ public class ExecuteEventHandler : IExternalEventHandler
 
                                 if (Python.main.traceback != null)
                                 {
-                                    byte[] msgBytes = Encoding.UTF8.GetBytes(TrimTraceback(filename));
+                                    byte[] msgBytes = Encoding.UTF8.GetBytes(Python.main.traceback.ToString());
                                     stream.Write(msgBytes, 0, msgBytes.Length);
                                 }
                             }
@@ -190,7 +191,7 @@ public class ExecuteEventHandler : IExternalEventHandler
 
                 if (Python.main.traceback != null)
                 {
-                    byte[] msgBytes = Encoding.UTF8.GetBytes(TrimTraceback(filename));
+                    byte[] msgBytes = Encoding.UTF8.GetBytes(Python.main.traceback.ToString());
                     stream.Write(msgBytes, 0, msgBytes.Length);
                     return null;
                 }
@@ -198,7 +199,25 @@ public class ExecuteEventHandler : IExternalEventHandler
                 {
                     foreach (var item in fixtureValue)
                     {
-                        args.append(item);
+                        if (item.__class__.__name__ == "function")
+                        {
+                            dynamic value = item();
+                            if (value.__class__.__name__ == "generator")
+                            {
+                                var list = new PyList();
+                                foreach (var x in value)
+                                    list.Append(x);
+
+                                if (list.Length() is 1)
+                                    args.append(list.First());
+                                else
+                                    args.append(list);
+                            }
+                        }
+                        else
+                        {
+                            args.append(item);
+                        }
                     }
                 }
             }
@@ -237,6 +256,8 @@ public class ExecuteEventHandler : IExternalEventHandler
         }
         catch (Exception ex)
         {
+            SocketWriter._stderr = false;
+
             if (ex.Source != "Python.Runtime" || !DebugEventHandler.IsConnected)
             {
                 throw;
@@ -245,51 +266,12 @@ public class ExecuteEventHandler : IExternalEventHandler
 
         if (!DebugEventHandler.IsConnected && Python.main.traceback != null)
         {
-            byte[] msgBytes = Encoding.UTF8.GetBytes($"@stderr{TrimTraceback(filename)}");
+            byte[] msgBytes = Encoding.UTF8.GetBytes($"@stderr{Python.main.traceback.ToString()}");
             stream.Write(msgBytes, 0, msgBytes.Length);
         }
 
         if (Python.builtins.hasattr(Python.main, "traceback"))
             Python.builtins.delattr(Python.main, "traceback");
-    }
-
-    private static string TrimTraceback(string filename)
-    {
-        // Convert traceback to string and split into lines (normalize CRLF)
-        string tb = Python.main.traceback.ToString();
-        string normalized = tb.Replace("\r\n", "\n").Replace("\r", "\n");
-        string[] lines = normalized.Split('\n');
-
-        // Find first line that contains the filename
-        int startIndex = -1;
-        for (int i = 0; i < lines.Length; i++)
-        {
-            if (!string.IsNullOrEmpty(lines[i]) && lines[i].Contains(filename))
-            {
-                startIndex = i;
-                break;
-            }
-        }
-
-        // If found, build a trimmed traceback starting from that line; otherwise use original
-        string trimmed;
-        if (startIndex >= 0)
-        {
-            var sb = new StringBuilder();
-            for (int i = startIndex; i < lines.Length; i++)
-            {
-                if (i > startIndex)
-                    sb.Append(Environment.NewLine);
-                sb.Append(lines[i]);
-            }
-            trimmed = sb.ToString();
-        }
-        else
-        {
-            trimmed = tb;
-        }
-
-        return trimmed;
     }
 
     /// <summary>
