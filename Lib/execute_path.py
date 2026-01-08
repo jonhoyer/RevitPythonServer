@@ -19,7 +19,5 @@ def run_test_method(method, args, kwargs):
     from generate_pytest_report import get_pytest_failure_report
     try:
         return method(*args, **kwargs)
-    except AssertionError:
-        main.traceback = get_pytest_failure_report()
     except Exception:
-        main.traceback = traceback.format_exc()
+        main.traceback = get_pytest_failure_report()
