@@ -5,6 +5,16 @@ using System.IO;
 
 namespace PyCharmConnector;
 
+public class PythonProxy
+{
+    public string AssemblyPath
+    {
+        get => AssemblyFileMonitor.DirectoryPath;
+        set => AssemblyFileMonitor.DirectoryPath = value;
+    }
+}
+
+
 public static class Python
 {
     private static IntPtr _threadPointer;
@@ -47,6 +57,7 @@ public static class Python
 
         dynamic main = Py.Import("main");
 
+        main.__builtins__.__setitem__("__python__", new PythonProxy());
         main.__builtins__.__setitem__("__revit__", app);
         main.__builtins__.__setitem__("uidoc", app?.ActiveUIDocument);
         main.__builtins__.__setitem__("doc", app?.ActiveUIDocument?.Document);
