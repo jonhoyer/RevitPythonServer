@@ -189,36 +189,13 @@ public class ExecuteEventHandler : IExternalEventHandler
                 dynamic runpy = Py.Import("execute_path");
                 dynamic fixtureValue = runpy.run_test_method(fixture, fixtureArgs, new PyDict());
 
+                args.append(fixtureValue);
+
                 if (Python.main.traceback != null)
                 {
                     byte[] msgBytes = Encoding.UTF8.GetBytes(Python.main.traceback.ToString());
                     stream.Write(msgBytes, 0, msgBytes.Length);
                     return null;
-                }
-                else
-                {
-                    foreach (var item in fixtureValue)
-                    {
-                        if (item.__class__.__name__ == "function")
-                        {
-                            dynamic value = item();
-                            if (value.__class__.__name__ == "generator")
-                            {
-                                var list = new PyList();
-                                foreach (var x in value)
-                                    list.Append(x);
-
-                                if (list.Length() is 1)
-                                    args.append(list.First());
-                                else
-                                    args.append(list);
-                            }
-                        }
-                        else
-                        {
-                            args.append(item);
-                        }
-                    }
                 }
             }
             else

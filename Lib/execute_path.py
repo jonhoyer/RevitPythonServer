@@ -18,6 +18,10 @@ def run_test_method(method, args, kwargs):
     import traceback, runpy, main
     from generate_pytest_report import get_pytest_failure_report
     try:
-        return method(*args, **kwargs)
+        result = method(*args, **kwargs)
+        if result is not None:
+            for x in result:
+                return x
+        return
     except Exception:
         main.traceback = get_pytest_failure_report()
