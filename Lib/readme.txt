@@ -3,10 +3,14 @@
 *** Lib files *** 
 remote_runner.py -> C:\Users\hoyer\AppData\Roaming\RevitPycharm\Python\Lib\remote_runner.py
 execute_path.py -> C:\Users\hoyer\AppData\Roaming\RevitPycharm\Python\Lib\execute_path.py
-generate_pytest_report.py -> C:\Users\hoyer\AppData\Roaming\RevitPycharm\Python\Lib\generate_pytest_report.py
+
 main.py -> C:\Users\hoyer\AppData\Roaming\RevitPycharm\Python\Lib\main.py
+revit.py -> C:\Users\hoyer\AppData\Roaming\RevitPycharm\Python\Lib\revit.py
+
 pydevd_trace.py -> C:\Users\hoyer\AppData\Roaming\RevitPycharm\Python\Lib\pydevd_trace.py
 pydevd_stoptrace.py -> C:\Users\hoyer\AppData\Roaming\RevitPycharm\Python\Lib\pydevd_stoptrace.py
+
+generate_pytest_report.py -> C:\Users\hoyer\AppData\Roaming\RevitPycharm\Python\Lib\generate_pytest_report.py
 
 *** pytest files *** 
 __init__.py -> C:\Users\hoyer\AppData\Roaming\RevitPycharm\Python\Lib\site-packages\pytest\__init__.py

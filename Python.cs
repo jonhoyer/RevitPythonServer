@@ -64,17 +64,29 @@ public static class Python
         sys.path.append(Paths.PathToHelpers);
 
         dynamic main = Py.Import("main");
+        dynamic revit = Py.Import("revit");
 
         main.__builtins__.__setitem__("__python__", new PythonProxy());
+        main.__builtins__.__setitem__("__python__", new PythonProxy());
+
         main.__builtins__.__setitem__("__revit__", app);
+        revit.__revit__ = app;
+
         main.__builtins__.__setitem__("uidoc", app?.ActiveUIDocument);
+        revit.uidoc = app?.ActiveUIDocument;
+
         main.__builtins__.__setitem__("doc", app?.ActiveUIDocument?.Document);
+        revit.doc = app?.ActiveUIDocument?.Document;
+
         main.__builtins__.__setitem__("selection", new PyList());
-        if(app?.ActiveUIDocument is { } uidoc
+
+        if (app?.ActiveUIDocument is { } uidoc
            && uidoc.Document is { IsValidObject: true} doc 
            && uidoc.Selection?.GetElementIds() is { Count: > 0 } ids)
             foreach (var id in ids)
                 main.__builtins__["selection"].append(doc.GetElement(id));
+
+        revit.selection = main.__builtins__.__getitem__("selection");
 
         return sys;
     }
