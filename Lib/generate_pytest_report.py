@@ -19,7 +19,8 @@ def get_pytest_failure_report():
     current_tb = tb
     frames = []
     while current_tb:
-        frames.append(current_tb)
+        if (__python__.PathToPyCharm not in current_tb.tb_frame.__str__()):
+            frames.append(current_tb)
         current_tb = current_tb.tb_next
 
     # --- 2. PRINT THE STACK TRACE (Full Methods) ---
