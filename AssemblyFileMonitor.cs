@@ -67,6 +67,7 @@ namespace PyCharmConnector
             var dllFiles = Directory.GetFiles(_directoryPath, "*.dll", SearchOption.AllDirectories);
             foreach (var file in dllFiles)
                 NewFiles.Add(new FileInfo(file));
+            UpdateAssemblies();
         }
 
         public static bool UpdateAssemblies()

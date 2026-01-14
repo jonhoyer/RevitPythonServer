@@ -7,6 +7,14 @@ namespace PyCharmConnector;
 
 public class PythonProxy
 {
+    public string BaseFolder = Paths.BaseFolder;
+    public string PathToPython = Paths.PathToPython;
+    public string PathToLib = Paths.PathToLib;
+    public string PathToScripts = Paths.PathToScripts;
+    public string PathToPyCharm = Paths.PathToPyCharm;
+    public string PathToPydevd = Paths.PathToPydevd;
+    public string PathToHelpers = Paths.PathToHelpers;
+
     public string AssemblyPath
     {
         get => AssemblyFileMonitor.DirectoryPath;
