@@ -41,8 +41,19 @@ public class DebugEventHandler : IExternalEventHandler
                     dynamic db = Py.Import("pydevd_pycharm");
                     db.settrace(host: "localhost", port: 9001, stdoutToServer: true, stderrToServer: true, suspend: false);
                 }
-                catch (Exception)
+                catch (Exception e)
                 {
+                    if (e.Message == "settrace() got an unexpected keyword argument 'stdoutToServer'. Did you mean 'stdout_to_server'?")
+                    {
+                        try
+                        {
+                            dynamic db = Py.Import("pydevd_pycharm");
+                            db.settrace(host: "localhost", port: 9001, stdout_to_server: true, stderr_to_server: true, suspend: false);
+                        }
+                        catch
+                        {
+                        }
+                    }
                 }
             }
         }
