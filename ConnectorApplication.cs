@@ -1,71 +1,50 @@
 ﻿using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI;
-using PyCharmConnector.ExternalEventHandler;
+using System.Linq;
+using System.Net.NetworkInformation;
 
 namespace PyCharmConnector;
 
-// ReSharper disable once ClassNeverInstantiated.Global
 public class ConnectorApplication : IExternalApplication
 {
-    internal static ExternalEvent ConnectExternalEvent;
-    internal static ExternalEvent TerminateExternalEvent;
-    
-    internal static ExternalEvent ItemExecutedExternalEvent;
-    
-    private static readonly PortMonitor Monitor = new(9001);
-    internal static Python Python;
-
     public Result OnStartup(UIControlledApplication app)
     {
-        if (app.IsLateAddinLoading)
+        Settings.Load();
+
+        DebugEventHandler.PortNumber = Settings.DebugPort;
+        ExecuteEventHandler.PortNumber = Settings.ExecutePort;
+
+        if (IPGlobalProperties.GetIPGlobalProperties() is { } props
+            && !props.GetActiveTcpListeners().Any(x => x.Port == ExecuteEventHandler.PortNumber)
+            && !props.GetActiveTcpConnections().Any(x => x.LocalEndPoint.Port == DebugEventHandler.PortNumber))
         {
-            Monitor.StartThread();
-        }
 
-        app.ControlledApplication.ApplicationInitialized += OnApplicationInitialized;
-
-        Python = new(app.ControlledApplication.VersionNumber);
-
-        ConnectExternalEvent = ExternalEvent.Create(new ConnectEventHandler());
-        TerminateExternalEvent = ExternalEvent.Create(new TerminateEventHandler());
-        Python.SuspendExternalEvent = ExternalEvent.Create(new SuspendEventHandler());
-
-        // Register external command for suspending
-        RibbonPanel ribbonPanel = app.CreateRibbonPanel("PyCharm Connector");
-        var pushButtonData = new PushButtonData(
-            "SuspendPython",
-            "Suspend Python",
-            System.Reflection.Assembly.GetExecutingAssembly().Location,
-            "PyCharmConnector.SuspendPythonCommand"
-        );
-
-        // Set embedded image for the button
-        var assembly = System.Reflection.Assembly.GetExecutingAssembly();
-        using (var stream = assembly.GetManifestResourceStream("PyCharmConnector.Resources.pycharm-32.png"))
-        {
-            if (stream != null)
+            if (app.IsLateAddinLoading)
             {
-                var bitmap = new System.Windows.Media.Imaging.PngBitmapDecoder(
-                    stream,
-                    System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat,
-                    System.Windows.Media.Imaging.BitmapCacheOption.OnLoad
-                );
-                pushButtonData.LargeImage = bitmap.Frames[0];
+                Paths.Start();
+                DebugEventHandler.Start();
+                ExecuteEventHandler.Start();
+                AssemblyFileMonitor.Start();
             }
-        }
-        using (var stream = assembly.GetManifestResourceStream("PyCharmConnector.Resources.pycharm-16.png"))
-        {
-            if (stream != null)
+            else
             {
-                var bitmap = new System.Windows.Media.Imaging.PngBitmapDecoder(
-                    stream,
-                    System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat,
-                    System.Windows.Media.Imaging.BitmapCacheOption.OnLoad
-                );
-                pushButtonData.Image = bitmap.Frames[0];
+                app.ControlledApplication.ApplicationInitialized += OnApplicationInitialized;
             }
+
+            DebugEventHandler.DebugExternalEvent = ExternalEvent.Create(new DebugEventHandler());
+            ExecuteEventHandler.ExecuteExternalEvent = ExternalEvent.Create(new ExecuteEventHandler());
+            SuspendEventHandler.SuspendExternalEvent = ExternalEvent.Create(new SuspendEventHandler());
+
+            Paths.Setup();
+            Python.Setup();
         }
-        ribbonPanel.AddItem(pushButtonData);
+        else
+        {
+            TaskDialog.Show("PyCharm Connector",
+                "The PyCharm Connector wasn't loaded because a port conflict was detected. Please ensure that the configured ports for debugging and execution are not in use by other applications or Revit instance.",
+                TaskDialogCommonButtons.Ok);
+            return Result.Failed;
+        }
 
         return Result.Succeeded;
     }
@@ -73,19 +52,34 @@ public class ConnectorApplication : IExternalApplication
     public Result OnShutdown(UIControlledApplication app)
     {
         app.ControlledApplication.ApplicationInitialized -= OnApplicationInitialized;
-        
-        ConnectExternalEvent.Dispose();
-        TerminateExternalEvent.Dispose();
-        Python.SuspendExternalEvent.Dispose();
-        
-        Monitor.Dispose();
-        // Python.Dispose();
+
+        Paths.Stop();
+        DebugEventHandler.Stop();
+        ExecuteEventHandler.Stop();
+        PythonFileMonitor.Stop();
+        AssemblyFileMonitor.Stop();
+
+        DebugEventHandler.DebugExternalEvent.Dispose();
+        ExecuteEventHandler.ExecuteExternalEvent.Dispose();
+        SuspendEventHandler.SuspendExternalEvent.Dispose();
+
+        try
+        {
+            Python.Dispose();
+        }
+        catch
+        {
+            // Ignore errors on shutdown
+        }
 
         return Result.Succeeded;
     }
 
     private static void OnApplicationInitialized(object sender, ApplicationInitializedEventArgs e)
     {
-        Monitor.StartThread();
+        Paths.Start();
+        DebugEventHandler.Start();
+        ExecuteEventHandler.Start();
+        AssemblyFileMonitor.Start();
     }
 }

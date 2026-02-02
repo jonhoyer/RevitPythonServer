@@ -16,3 +16,7 @@
 bin
 obj
 packages
+/Scripts/__pycache__
+/Scripts/__pycache__/logreport.cpython-313-pytest-8.4.2.pyc
+/Scripts/__pycache__/main.cpython-311.pyc
+/Scripts/__pycache__/main.cpython-313.pyc

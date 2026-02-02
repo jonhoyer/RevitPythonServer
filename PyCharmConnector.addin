@@ -2,7 +2,7 @@
 <RevitAddIns>
 	<AddIn Type="Application">
 		<Name>PyCharm Connector</Name>
-		<Assembly>PyCharmConnector\PyCharmConnector.dll</Assembly>
+		<Assembly>C:\Users\hoyer\AppData\Roaming\RevitPycharm\PyCharmConnector.dll</Assembly>
 		<AddInId>5BCE48B2-7CC0-42CA-B0C2-D5CA31413735</AddInId>
 		<FullClassName>PyCharmConnector.ConnectorApplication</FullClassName>
 		<VendorId>Jonas Hoyer</VendorId>

@@ -7,6 +7,12 @@
     <DebugType>full</DebugType>
     <Version>1.0.0.1</Version>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="Resources\**" />
+    <EmbeddedResource Remove="Resources\**" />
+    <None Remove="Resources\**" />
+  </ItemGroup>
   
   <ItemGroup>
     <Compile Remove="Commands\CreateStubsCommand.cs" />
@@ -32,9 +38,6 @@
       <Private>False</Private>
     </Reference>
     <Reference Include="PresentationCore" />
-    <Reference Include="Python.Runtime">
-      <HintPath>..\pythonnet\pythonnet\runtime\Python.Runtime.dll</HintPath>
-    </Reference>
     <Reference Include="RevitAPI">
       <HintPath>..\..\..\..\..\..\Program Files\Autodesk\Revit 2022\RevitAPI.dll</HintPath>
       <HintPath>..\..\..\..\..\..\Program Files\Autodesk\Revit 2024\RevitAPI.dll</HintPath>
@@ -54,29 +57,41 @@
     <None Update="PyCharmConnector.addin">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Include="pycharmconnector.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Resources\pycharm-16.png" />
-    <EmbeddedResource Include="Resources\pycharm-32.png" />
-    <EmbeddedResource Include="Scripts\connect.py" />
-    <EmbeddedResource Include="Scripts\stubs.py" />
     <None Remove="pycharm-16.png" />
     <None Remove="pycharm-32.png" />
-    <None Remove="Resources\pycharm-16.png" />
-    <None Remove="Resources\pycharm-32.png" />
-    <None Remove="Scripts\shutdown_failure.py" />
-    <None Remove="Scripts\terminate.py" />
-    <EmbeddedResource Include="Scripts\terminate.py" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="System.Reflection.Metadata" Version="9.0.6" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
 
-  <Target Name="PostBuild" AfterTargets="PostBuildEvent">
-	  <Exec Command="copy &quot;$(TargetDir)*dll&quot; &quot;%USERPROFILE%\AppData\Roaming\Autodesk\Revit\Addins\2024\PyCharmConnector\&quot;" />
-	  <Exec Command="copy &quot;$(TargetDir)*dll&quot; &quot;%USERPROFILE%\AppData\Roaming\Autodesk\Revit\Addins\2022\PyCharmConnector\&quot;" />
-  </Target>
+  <ItemGroup>
+    <ProjectReference Include="..\python-net\src\runtime\Python.Runtime.csproj" />
+  </ItemGroup>
 
+  <!-- Include script folder files for copying (no subfolders expected) -->
+
+  <Target Name="CopyToRevitAddins" AfterTargets="Build">
+    <PropertyGroup>
+      <PluginFolder>$(APPDATA)\RevitPycharm\</PluginFolder>
+      <ScriptsFolder>$(PluginFolder)Scripts\</ScriptsFolder>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <DllsToCopy Include="$(TargetDir)*.dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(DllsToCopy)" DestinationFolder="$(PluginFolder)" SkipUnchangedFiles="true" />
+
+    <!-- Copy the config file alongside the DLL so the addin and scripts can find it -->
+    <ItemGroup>
+      <ConfigToCopy Include="$(ProjectDir)pycharmconnector.json" Condition="Exists('$(ProjectDir)pycharmconnector.json')" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ConfigToCopy)" DestinationFolder="$(PluginFolder)" SkipUnchangedFiles="true" />
+  </Target>
 </Project>
