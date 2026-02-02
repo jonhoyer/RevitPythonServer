@@ -24,7 +24,13 @@ public static class Paths
     public static string PathToScripts { get; private set; }
 
     public static string PathToPyCharm { get; private set; }
-    public static string PathToPydevd { get; private set; }
+
+    public static string _pathToPydevd;
+    public static string PathToPydevd 
+    {
+        get => @"C:\Program Files\JetBrains\PyCharm 2024.3.6\debug-eggs\pydevd-pycharm";
+        private set => _pathToPydevd = value; 
+    }
     public static string PathToHelpers { get; private set; }
 
     public static void Setup()
