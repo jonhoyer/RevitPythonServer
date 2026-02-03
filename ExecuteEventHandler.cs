@@ -1,4 +1,3 @@
-using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using Newtonsoft.Json.Linq;
 using Python.Runtime;
@@ -38,7 +37,7 @@ public class ExecuteEventHandler : IExternalEventHandler
         {
             try
             {
-                // Python.SetupVariables(app);
+                Python.SetupVariables(app);
 
                 try
                 {
@@ -124,38 +123,20 @@ public class ExecuteEventHandler : IExternalEventHandler
 
                             try
                             {
+                                if (!Python.FixtureValues.ContainsKey(moduleName))
+                                    Python.FixtureValues[moduleName] = new();
+
                                 dynamic runpy = Py.Import("execute_path");
-                                runpy.run_test_method(targetMethod, args, new PyDict());
+                                dynamic result = runpy.run_test_method(targetMethod, args, new PyDict());
 
                                 if (Python.main.traceback != null)
                                 {
                                     byte[] msgBytes = Encoding.UTF8.GetBytes(Python.main.traceback.ToString());
                                     stream.Write(msgBytes, 0, msgBytes.Length);
                                 }
-                            }
-                            catch (PythonException ex)
-                            {
-                                if (ex.Message == $"Fixture \"{methodname}\" called directly. Fixtures are not meant to be called directly,\nbut are created automatically when test functions request them as parameters.\nSee https://docs.pytest.org/en/stable/explanation/fixtures.html for more information about fixtures, and\nhttps://docs.pytest.org/en/stable/deprecations.html#calling-fixtures-directly")
-                                {
-                                    if (!Python.FixtureValues.ContainsKey(moduleName))
-                                        Python.FixtureValues[moduleName] = new();
-
-                                    dynamic runpy = Py.Import("execute_path");
-                                    dynamic result = runpy.run_fixture_method(targetMethod, args, new PyDict());
-
-                                    if (Python.main.traceback != null)
-                                    {
-                                        byte[] msgBytes = Encoding.UTF8.GetBytes(Python.main.traceback.ToString());
-                                        stream.Write(msgBytes, 0, msgBytes.Length);
-                                    }
-                                    else
-                                    {
-                                        Python.FixtureValues[moduleName][methodname] = result;
-                                    }
-                                }
                                 else
                                 {
-                                    throw;
+                                    Python.FixtureValues[moduleName][methodname] = result;
                                 }
                             }
                             catch (Exception e)
