@@ -33,6 +33,8 @@ def get_pytest_failure_report():
 
         if filename == 'execute_path.py' and func_name == 'run_test_method':
             continue
+        elif filename == 'revittest.py' and func_name == 'revit':
+            continue
 
         try:
             # Get the full source of the function and the line it starts on

@@ -1,6 +1,7 @@
 using Autodesk.Revit.UI;
 using Python.Runtime;
 using System;
+using System.Collections.Generic;
 using System.IO;
 
 namespace PyCharmConnector;
@@ -32,6 +33,8 @@ public static class Python
     internal static dynamic inspect;
     internal static dynamic main;
 
+    internal static Dictionary<string, Dictionary<string, dynamic>> FixtureValues = new();
+
     public static void Setup()
     {
         Environment.SetEnvironmentVariable(
@@ -62,6 +65,8 @@ public static class Python
         sys.path.append(Paths.PathToLib);
         sys.path.append(Paths.PathToPydevd);
         sys.path.append(Paths.PathToHelpers);
+
+        // FixtureValues = new();
 
         dynamic main = Py.Import("main");
         dynamic revit = Py.Import("revit");

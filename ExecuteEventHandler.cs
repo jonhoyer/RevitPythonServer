@@ -38,7 +38,7 @@ public class ExecuteEventHandler : IExternalEventHandler
         {
             try
             {
-                Python.SetupVariables(app);
+                // Python.SetupVariables(app);
 
                 try
                 {
@@ -114,23 +114,10 @@ public class ExecuteEventHandler : IExternalEventHandler
                             dynamic module = Py.Import(moduleName);
                             dynamic targetMethod = module.GetAttr(methodname);
 
-                            // 2. Scan the module for all functions marked as fixtures
-                            var availableFixtures = new Dictionary<string, dynamic>();
-                            foreach (var attrName in module.GetAttr("__dict__").keys())
-                            {
-                                string name = attrName.ToString();
-                                dynamic obj = module.GetAttr(name);
-
-                                if (Python.builtins.hasattr(obj, "_is_fixture"))
-                                {
-                                    availableFixtures[name] = obj;
-                                }
-                            }
-
                             Python.main.traceback = null;
 
                             // 3. Inspect the target method's signature to see what it needs
-                            dynamic args = ResolveFixtureArguments(targetMethod, availableFixtures, filename, stream);
+                            dynamic args = ResolveFixtureArguments(targetMethod, moduleName, stream);
                             if (args == null) return;
 
                             // 4. Run the final method with injected fixtures
@@ -144,6 +131,31 @@ public class ExecuteEventHandler : IExternalEventHandler
                                 {
                                     byte[] msgBytes = Encoding.UTF8.GetBytes(Python.main.traceback.ToString());
                                     stream.Write(msgBytes, 0, msgBytes.Length);
+                                }
+                            }
+                            catch (PythonException ex)
+                            {
+                                if (ex.Message == $"Fixture \"{methodname}\" called directly. Fixtures are not meant to be called directly,\nbut are created automatically when test functions request them as parameters.\nSee https://docs.pytest.org/en/stable/explanation/fixtures.html for more information about fixtures, and\nhttps://docs.pytest.org/en/stable/deprecations.html#calling-fixtures-directly")
+                                {
+                                    if (!Python.FixtureValues.ContainsKey(moduleName))
+                                        Python.FixtureValues[moduleName] = new();
+
+                                    dynamic runpy = Py.Import("execute_path");
+                                    dynamic result = runpy.run_fixture_method(targetMethod, args, new PyDict());
+
+                                    if (Python.main.traceback != null)
+                                    {
+                                        byte[] msgBytes = Encoding.UTF8.GetBytes(Python.main.traceback.ToString());
+                                        stream.Write(msgBytes, 0, msgBytes.Length);
+                                    }
+                                    else
+                                    {
+                                        Python.FixtureValues[moduleName][methodname] = result;
+                                    }
+                                }
+                                else
+                                {
+                                    throw;
                                 }
                             }
                             catch (Exception e)
@@ -167,7 +179,7 @@ public class ExecuteEventHandler : IExternalEventHandler
         }
     }
 
-    private PyList ResolveFixtureArguments(dynamic targetMethod, Dictionary<string, dynamic> availableFixtures, string filename, NetworkStream stream)
+    private PyList ResolveFixtureArguments(dynamic targetMethod, string modulename, NetworkStream stream)
     {
         dynamic signature = Python.inspect.signature(targetMethod);
         dynamic parameters = signature.parameters;
@@ -177,26 +189,10 @@ public class ExecuteEventHandler : IExternalEventHandler
         {
             string paramName = paramEntry.name.ToString();
 
-            if (availableFixtures.ContainsKey(paramName))
+            if (Python.FixtureValues.TryGetValue(modulename, out var module)
+                && module.TryGetValue(paramName, out var fixtureValue))
             {
-                dynamic fixture = availableFixtures[paramName];
-
-                // Recursively resolve dependencies for the fixture
-                dynamic fixtureArgs = ResolveFixtureArguments(fixture, availableFixtures, filename, stream);
-                if (fixtureArgs == null)
-                    return null;
-
-                dynamic runpy = Py.Import("execute_path");
-                dynamic fixtureValue = runpy.run_test_method(fixture, fixtureArgs, new PyDict());
-
                 args.append(fixtureValue);
-
-                if (Python.main.traceback != null)
-                {
-                    byte[] msgBytes = Encoding.UTF8.GetBytes(Python.main.traceback.ToString());
-                    stream.Write(msgBytes, 0, msgBytes.Length);
-                    return null;
-                }
             }
             else
             {
