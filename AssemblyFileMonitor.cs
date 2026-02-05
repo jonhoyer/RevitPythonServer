@@ -93,12 +93,16 @@ namespace PyCharmConnector
             ref HashSet<FileInfo> newFiles,
             ref HashSet<FileInfo> loadedFiles)
         {
+            var allFilePaths = allFiles.Select(x => x.FullName);
+            var newFilePaths = newFiles.Select(x => x.FullName);
+            var loadedFilePaths = loadedFiles.Select(x => x.FullName);
+
             bool load = false;
 
-            if (loadedFiles.Contains(currentFile))
+            if (loadedFilePaths.Contains(currentFile.FullName))
                 return true;
 
-            if (newFiles.Contains(currentFile))
+            if (newFilePaths.Contains(currentFile.FullName))
                 load = true;
 
             var assembly = Assembly.Load(File.ReadAllBytes(currentFile.FullName));
@@ -107,7 +111,7 @@ namespace PyCharmConnector
                 var dllName = $"{asmbName.Name}.dll";
                 if (loadedFiles.FirstOrDefault(f => f.Name == dllName) is { } lFile)
                 {
-                    if (newFiles.Contains(lFile))
+                    if (newFilePaths.Contains(lFile.FullName))
                         load = true;
                     continue;
                 }
