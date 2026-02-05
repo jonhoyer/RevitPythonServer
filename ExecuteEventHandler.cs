@@ -108,6 +108,7 @@ public class ExecuteEventHandler : IExternalEventHandler
                             if (!PythonFileMonitor.IsFolderTracked(projRoot))
                                 PythonFileMonitor.MonitorFolderAndSubFolders(projRoot);
 
+                            Python.sys.path.append(projRoot);
                             Python.sys.path.append(Path.GetDirectoryName(filename));
 
                             dynamic module = Py.Import(moduleName);
@@ -242,10 +243,7 @@ public class ExecuteEventHandler : IExternalEventHandler
         while (!string.IsNullOrEmpty(cur))
         {
             if (Directory.Exists(Path.Combine(cur, ".idea"))
-                || Directory.Exists(Path.Combine(cur, ".git"))
-                || File.Exists(Path.Combine(cur, "pyproject.toml"))
-                || File.Exists(Path.Combine(cur, "setup.py"))
-                || File.Exists(Path.Combine(cur, "setup.cfg")))
+                || Directory.Exists(Path.Combine(cur, ".git")))
             {
                 try
                 {
