@@ -27,9 +27,6 @@ public class ExecuteEventHandler : IExternalEventHandler
 
     public void Execute(UIApplication app)
     {
-        var buffer = new byte[8192];
-        int bytesRead;
-
         using (Py.GIL())
         {
             try
@@ -39,140 +36,14 @@ public class ExecuteEventHandler : IExternalEventHandler
                 // Loop to process multiple requests if they are sent in sequence
                 while (true)
                 {
-                    var stream = Client.GetStream();
-
                     try
                     {
-                        bytesRead = stream.Read(buffer, 0, buffer.Length);
+                        ExecuteRemoteRequest();
                     }
-                    catch (IOException)
+                    catch
                     {
                         break;
                     }
-
-                    if (bytesRead == 0)
-                    {
-                        break;
-                    }
-
-                    var request = Encoding.UTF8.GetString(buffer, 0, bytesRead);
-
-                    try
-                    {
-                        if (JObject.Parse(request) is { } msg
-                            && msg["command"]!.ToString() is { } command)
-                        {
-                            if (command == "exec")
-                            {
-                                string filename = msg["filename"]!.ToString();
-                                string[] args = msg["args"]!.ToObject<string[]>();
-
-                                Python.sys.argv = new PyList();
-                                Python.sys.argv.append(new PyString(filename));
-                                foreach (var arg in args)
-                                    Python.sys.argv.append(new PyString(arg));
-
-                                string code = File.ReadAllText(filename);
-
-                                Python.sys.stdout = new SocketWriter(stream, 1);
-                                Python.sys.stderr = new SocketWriter(stream, 2);
-
-                                if (DebugEventHandler.IsConnected)
-                                {
-                                    var keys = Python.sys.modules.keys();
-                                    if (Python.sys.modules.__contains__("pydevd_trace"))
-                                        Python.sys.modules.pop("pydevd_trace");
-                                    if (!code.Contains("import pydevd_trace"))
-                                        File.WriteAllText(filename, "import pydevd_trace; " + code);
-                                }
-
-                                try
-                                {
-                                    ExecuteCommand(stream, filename);
-                                }
-                                catch (Exception ex)
-                                {
-                                    if (DebugEventHandler.IsConnected
-                                        && ex.Message == $"invalid syntax ({new FileInfo(filename).Name}, line 1)")
-                                    {
-                                        File.WriteAllText(filename, "import pydevd_trace\n" + code);
-
-                                        ExecuteCommand(stream, filename);
-                                    }
-                                    else
-                                    {
-                                        throw;
-                                    }
-                                }
-                                finally
-                                {
-                                    if (DebugEventHandler.IsConnected
-                                        && !code.Contains("import pydevd_trace"))
-                                        File.WriteAllText(filename, code);
-                                }
-                            }
-                            else if (command == "pytest")
-                            {
-                                Python.sys.stdout = new SilentSocketWriter(stream, 1);
-                                Python.sys.stderr = new SilentSocketWriter(stream, 2);
-
-                                string filename = msg["filename"].ToObject<string>();
-                                string methodname = msg["methodname"].ToObject<string>();
-                                string folderName = Path.GetDirectoryName(filename);
-
-                                var moduleName = GetModuleName(filename, out var projRoot);
-                                if (!PythonFileMonitor.IsFolderTracked(projRoot))
-                                    PythonFileMonitor.MonitorFolderAndSubFolders(projRoot);
-
-                                Python.sys.path.append(projRoot);
-
-                                dynamic module = Py.Import(moduleName);
-                                dynamic targetMethod = module.GetAttr(methodname);
-
-                                Python.main.traceback = null;
-
-                                // 3. Inspect the target method's signature to see what it needs
-                                dynamic args = ResolveFixtureArguments(targetMethod, moduleName, stream);
-                                if (args == null) continue;
-
-                                // 4. Run the final method with injected fixtures
-
-                                try
-                                {
-                                    if (!Python.FixtureValues.ContainsKey(moduleName))
-                                        Python.FixtureValues[moduleName] = new();
-
-                                    dynamic runpy = Py.Import("execute_path");
-                                    dynamic result = runpy.run_test_method(targetMethod, args, new PyDict());
-
-                                    if (Python.main.traceback != null)
-                                    {
-                                        byte[] msgBytes = Encoding.UTF8.GetBytes(Python.main.traceback.ToString());
-                                        stream.Write(msgBytes, 0, msgBytes.Length);
-                                    }
-                                    else
-                                    {
-                                        Python.FixtureValues[moduleName][methodname] = result;
-                                    }
-                                }
-                                catch (Exception e)
-                                {
-                                    byte[] msgBytes = Encoding.UTF8.GetBytes(e.Message);
-                                    stream.Write(msgBytes, 0, msgBytes.Length);
-                                }
-                            }
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        byte[] msgBytes = Encoding.UTF8.GetBytes($"@stderr{ex.Message}");
-                        stream.Write(msgBytes, 0, msgBytes.Length);
-                    }
-
-                    stream.Close();
-                    stream.Dispose();
-
-                    Thread.Sleep(PollIntervalMs);
                 }
             }
             catch (Exception e)
@@ -181,6 +52,166 @@ public class ExecuteEventHandler : IExternalEventHandler
             }
         }
 
+    }
+
+    private void ExecuteRemoteRequest()
+    {
+        var buffer = new byte[8192];
+        var stream = Client.GetStream();
+        var bytesRead = stream.Read(buffer, 0, buffer.Length);
+
+        if (bytesRead == 0)
+        {
+            throw new Exception();
+        }
+
+        var request = Encoding.UTF8.GetString(buffer, 0, bytesRead);
+
+        try
+        {
+            if (JObject.Parse(request) is { } msg
+                && msg["command"]!.ToString() is { } command)
+            {
+                if (command == "exec")
+                {
+                    string filename = msg["filename"]!.ToString();
+                    string[] args = msg["args"]!.ToObject<string[]>();
+
+                    Python.sys.argv = new PyList();
+                    Python.sys.argv.append(new PyString(filename));
+                    foreach (var arg in args)
+                        Python.sys.argv.append(new PyString(arg));
+
+                    string code = File.ReadAllText(filename);
+
+                    Python.sys.stdout = new SocketWriter(stream, 1);
+                    Python.sys.stderr = new SocketWriter(stream, 2);
+
+                    if (DebugEventHandler.IsConnected)
+                    {
+                        var keys = Python.sys.modules.keys();
+                        if (Python.sys.modules.__contains__("pydevd_trace"))
+                            Python.sys.modules.pop("pydevd_trace");
+                        if (!code.Contains("import pydevd_trace"))
+                            File.WriteAllText(filename, "import pydevd_trace; " + code);
+                    }
+
+                    try
+                    {
+                        ExecuteCommand(stream, filename);
+                    }
+                    catch (Exception ex)
+                    {
+                        if (DebugEventHandler.IsConnected
+                            && ex.Message == $"invalid syntax ({new FileInfo(filename).Name}, line 1)")
+                        {
+                            File.WriteAllText(filename, "import pydevd_trace\n" + code);
+
+                            ExecuteCommand(stream, filename);
+                        }
+                        else
+                        {
+                            throw;
+                        }
+                    }
+                    finally
+                    {
+                        if (DebugEventHandler.IsConnected
+                            && !code.Contains("import pydevd_trace"))
+                            File.WriteAllText(filename, code);
+                    }
+                }
+                else if (command == "pytest")
+                {
+                    Python.sys.stdout = new SilentSocketWriter(stream, 1);
+                    Python.sys.stderr = new SilentSocketWriter(stream, 2);
+
+                    string filename = msg["filename"].ToObject<string>();
+                    string methodname = msg["methodname"].ToObject<string>();
+                    string folderName = Path.GetDirectoryName(filename);
+
+                    var moduleName = GetModuleName(filename, out var projRoot);
+                    if (!PythonFileMonitor.IsFolderTracked(projRoot))
+                        PythonFileMonitor.MonitorFolderAndSubFolders(projRoot);
+
+                    Python.sys.path.append(projRoot);
+                    Python.sys.path.append(Path.GetDirectoryName(filename));
+
+                    dynamic module = Py.Import(moduleName);
+                    dynamic targetMethod = module.GetAttr(methodname);
+
+                    Python.main.traceback = null;
+
+                    // 3. Inspect the target method's signature to see what it needs
+                    dynamic args = ResolveFixtureArguments(targetMethod, moduleName, stream);
+                    if (args == null) throw new Exception();
+
+                    // 4. Run the final method with injected fixtures
+
+                    try
+                    {
+                        if (!Python.FixtureValues.ContainsKey(moduleName))
+                            Python.FixtureValues[moduleName] = new();
+
+                        dynamic runpy = Py.Import("execute_path");
+                        dynamic result = runpy.run_test_method(targetMethod, args, new PyDict());
+
+                        if (Python.main.traceback != null)
+                        {
+                            byte[] msgBytes = Encoding.UTF8.GetBytes(Python.main.traceback.ToString());
+                            stream.Write(msgBytes, 0, msgBytes.Length);
+                        }
+                        else
+                        {
+                            if (targetMethod.ToString().StartsWith("<pytest_fixture"))
+                            {
+                                foreach (var x in result)
+                                {
+                                    Python.FixtureValues[moduleName][methodname] = x;
+
+                                    stream.Close();
+                                    stream.Dispose();
+                                    Thread.Sleep(PollIntervalMs);
+
+                                    if (targetMethod._fixture_function_marker.scope == "session")
+                                    {
+                                        while (true)
+                                        {
+                                            try
+                                            {
+                                                ExecuteRemoteRequest();
+                                            }
+                                            catch
+                                            {
+                                                break;
+                                            }
+                                        }
+                                    }
+                                    else
+                                    {
+                                        ExecuteRemoteRequest();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    catch (Exception e)
+                    {
+                        byte[] msgBytes = Encoding.UTF8.GetBytes(e.Message);
+                        stream.Write(msgBytes, 0, msgBytes.Length);
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            byte[] msgBytes = Encoding.UTF8.GetBytes($"@stderr{ex.Message}");
+            stream.Write(msgBytes, 0, msgBytes.Length);
+        }
+
+        stream.Close();
+        stream.Dispose();
+        Thread.Sleep(PollIntervalMs);
     }
 
     private PyList ResolveFixtureArguments(dynamic targetMethod, string modulename, NetworkStream stream)
