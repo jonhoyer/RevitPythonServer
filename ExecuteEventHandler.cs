@@ -161,36 +161,34 @@ public class ExecuteEventHandler : IExternalEventHandler
                             byte[] msgBytes = Encoding.UTF8.GetBytes(Python.main.traceback.ToString());
                             stream.Write(msgBytes, 0, msgBytes.Length);
                         }
-                        else
+
+                        if (targetMethod.ToString().StartsWith("<pytest_fixture"))
                         {
-                            if (targetMethod.ToString().StartsWith("<pytest_fixture"))
+                            foreach (var x in result)
                             {
-                                foreach (var x in result)
+                                Python.FixtureValues[moduleName][methodname] = x;
+
+                                stream.Close();
+                                stream.Dispose();
+                                Thread.Sleep(PollIntervalMs);
+
+                                if (targetMethod._fixture_function_marker.scope == "session")
                                 {
-                                    Python.FixtureValues[moduleName][methodname] = x;
-
-                                    stream.Close();
-                                    stream.Dispose();
-                                    Thread.Sleep(PollIntervalMs);
-
-                                    if (targetMethod._fixture_function_marker.scope == "session")
+                                    while (true)
                                     {
-                                        while (true)
+                                        try
                                         {
-                                            try
-                                            {
-                                                ExecuteRemoteRequest();
-                                            }
-                                            catch
-                                            {
-                                                break;
-                                            }
+                                            ExecuteRemoteRequest();
+                                        }
+                                        catch
+                                        {
+                                            break;
                                         }
                                     }
-                                    else
-                                    {
-                                        ExecuteRemoteRequest();
-                                    }
+                                }
+                                else
+                                {
+                                    ExecuteRemoteRequest();
                                 }
                             }
                         }
