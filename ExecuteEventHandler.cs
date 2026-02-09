@@ -30,70 +30,13 @@ public class ExecuteEventHandler : IExternalEventHandler
 
     public void Execute(UIApplication app)
     {
-        var assemblyFiles = new HashSet<string>()
+        if (AssemblyFileMonitor.NewFiles is { Count: > 0 })
         {
-            "Helpers",
-            "Storage2",
-            "Collections2",
-            "ParameterManagement2",
-            "Utilities2",
-            "AutomationTables2",
-            "FilterAutomationTables",
-            "ParameterAutomationTables",
-            "BrowserAutomationTables",
-        };
-
-        if (_isLoaded)
-        {
-            using (Py.GIL())
-            {
-                dynamic sys = Py.Import("sys");
-
-                foreach (var mod in assemblyFiles)
-                {
-                    if (sys.modules.__contains__(mod))
-                    {
-                        sys.modules.pop(mod);
-                    }
-                }
-            }
+            AssemblyFileMonitor.UpdateAssemblies();
+        
+            PythonEngine.ShutdownLight();
+            PythonEngine.InitializeLight();
         }
-        else
-        {
-            _isLoaded = true;
-        }
-
-        var path = @"C:\Users\hoyer\AppData\Roaming\Autodesk\Revit\Addins\2024\RevitAutomationTables";
-
-        foreach (var fileName in assemblyFiles)
-        {
-            var sourceFile = Path.Combine(path, $"{fileName}.dll");
-            if (File.Exists(sourceFile))
-            {
-                var assemblyName = AssemblyName.GetAssemblyName(sourceFile);
-                var loadedAssembly = AppDomain.CurrentDomain.GetAssemblies()
-                    .Where(a => a.GetName().Name == assemblyName.Name)
-                    .OrderByDescending(a => a.GetName().Version)
-                    .FirstOrDefault();
-
-                if (loadedAssembly == null || assemblyName.Version > loadedAssembly.GetName().Version)
-                {
-                    var bytes = File.ReadAllBytes(sourceFile);
-                    Assembly.Load(bytes);
-                }
-            }
-        }
-
-        PythonEngine.ShutdownLight();
-        PythonEngine.InitializeLight();
-
-        // if (AssemblyFileMonitor.NewFiles is { Count: > 0 })
-        // {
-        //     AssemblyFileMonitor.UpdateAssemblies();
-        // 
-        //     PythonEngine.ShutdownLight();
-        //     PythonEngine.InitializeLight();
-        // }*/
 
         var reloadMods = new HashSet<string>();
 

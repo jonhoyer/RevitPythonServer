@@ -23,13 +23,13 @@ public class SuspendEventHandler : IExternalEventHandler
         // Delegate actual work into the Python instance so we keep handler tiny.
         try
         {
-            // if (AssemblyFileMonitor.NewFiles is { Count: > 0 })
-            // {
-            //     AssemblyFileMonitor.UpdateAssemblies();
-            // 
-            //     PythonEngine.ShutdownLight();
-            //     PythonEngine.InitializeLight();
-            // }
+            if (AssemblyFileMonitor.NewFiles is { Count: > 0 })
+            {
+                AssemblyFileMonitor.UpdateAssemblies();
+            
+                PythonEngine.ShutdownLight();
+                PythonEngine.InitializeLight();
+            }
 
             using (Py.GIL())
             {

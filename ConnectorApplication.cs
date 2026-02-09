@@ -24,7 +24,7 @@ public class ConnectorApplication : IExternalApplication
                 Paths.Start();
                 DebugEventHandler.Start();
                 ExecuteEventHandler.Start();
-                // AssemblyFileMonitor.Start();
+                AssemblyFileMonitor.Start();
             }
             else
             {
@@ -38,7 +38,7 @@ public class ConnectorApplication : IExternalApplication
             Paths.Setup();
             Python.Setup();
 
-            // AssemblyFileMonitor.DirectoryPath = Settings.AssemblyPath;
+            AssemblyFileMonitor.DirectoryPath = Settings.AssemblyPath;
         }
         else
         {
@@ -82,6 +82,6 @@ public class ConnectorApplication : IExternalApplication
         Paths.Start();
         DebugEventHandler.Start();
         ExecuteEventHandler.Start();
-        // AssemblyFileMonitor.Start();
+        AssemblyFileMonitor.Start();
     }
 }

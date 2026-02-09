@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 
 namespace PyCharmConnector
 {
@@ -105,23 +107,31 @@ namespace PyCharmConnector
             if (newFilePaths.Contains(currentFile.FullName))
                 load = true;
 
-            var assembly = Assembly.Load(File.ReadAllBytes(currentFile.FullName));
-            foreach (var asmbName in assembly.GetReferencedAssemblies())
+            // Updated: Iterate references without loading the assembly into the AppDomain
+            using (var stream = new MemoryStream(File.ReadAllBytes(currentFile.FullName)))
+            using (var peReader = new PEReader(stream))
             {
-                var dllName = $"{asmbName.Name}.dll";
-                if (loadedFiles.FirstOrDefault(f => f.Name == dllName) is { } lFile)
+                var metadataReader = peReader.GetMetadataReader();
+                foreach (var handle in metadataReader.AssemblyReferences)
                 {
-                    if (newFilePaths.Contains(lFile.FullName))
-                        load = true;
-                    continue;
-                }
+                    var reference = metadataReader.GetAssemblyReference(handle);
+                    var name = metadataReader.GetString(reference.Name);
+                    var dllName = $"{name}.dll";
 
-                foreach (var file in allFiles)
-                {
-                    if (file.Name == dllName)
+                    if (loadedFiles.FirstOrDefault(f => f.Name == dllName) is { } lFile)
                     {
-                        if (LoadAssemblyFile(file, ref allFiles, ref newFiles, ref loadedFiles)) load = true;
-                        break;
+                        if (newFilePaths.Contains(lFile.FullName))
+                            load = true;
+                        continue;
+                    }
+
+                    foreach (var file in allFiles)
+                    {
+                        if (file.Name == dllName)
+                        {
+                            if (LoadAssemblyFile(file, ref allFiles, ref newFiles, ref loadedFiles)) load = true;
+                            break;
+                        }
                     }
                 }
             }
@@ -130,7 +140,16 @@ namespace PyCharmConnector
             {
                 try
                 {
-                    Assembly.Load(File.ReadAllBytes(currentFile.FullName));
+                    var assemblyName = AssemblyName.GetAssemblyName(currentFile.FullName);
+                    var loadedAssembly = AppDomain.CurrentDomain.GetAssemblies()
+                        .Where(a => a.GetName().Name == assemblyName.Name)
+                        .OrderByDescending(a => a.GetName().Version)
+                        .FirstOrDefault();
+
+                    if (loadedAssembly == null || assemblyName.Version > loadedAssembly.GetName().Version)
+                    {
+                        Assembly.Load(File.ReadAllBytes(currentFile.FullName));
+                    }
                 }
                 catch (Exception)
                 {
