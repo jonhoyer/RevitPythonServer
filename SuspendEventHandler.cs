@@ -1,6 +1,8 @@
 using Autodesk.Revit.UI;
 using Python.Runtime;
 using System;
+using System.IO;
+using System.Reflection;
 using System.Threading;
 
 namespace PyCharmConnector;
@@ -17,16 +19,17 @@ public class SuspendEventHandler : IExternalEventHandler
 
     public void Execute(UIApplication app)
     {
+
         // Delegate actual work into the Python instance so we keep handler tiny.
         try
         {
-            if (AssemblyFileMonitor.NewFiles is { Count: > 0 })
-            {
-                AssemblyFileMonitor.UpdateAssemblies();
-
-                PythonEngine.ShutdownLight();
-                PythonEngine.InitializeLight();
-            }
+            // if (AssemblyFileMonitor.NewFiles is { Count: > 0 })
+            // {
+            //     AssemblyFileMonitor.UpdateAssemblies();
+            // 
+            //     PythonEngine.ShutdownLight();
+            //     PythonEngine.InitializeLight();
+            // }
 
             using (Py.GIL())
             {

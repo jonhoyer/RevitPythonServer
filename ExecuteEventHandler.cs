@@ -3,11 +3,13 @@ using Newtonsoft.Json.Linq;
 using Python.Runtime;
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Reflection;
 using System.Text;
 using System.Threading;
 
@@ -22,18 +24,76 @@ public class ExecuteEventHandler : IExternalEventHandler
     internal static TcpClient Client;
     internal static int PortNumber;
     public static ExternalEvent ExecuteExternalEvent;
+    private bool _isLoaded;
 
     public string GetName() => "ExecuteEventHandler";
 
     public void Execute(UIApplication app)
     {
-        if (AssemblyFileMonitor.NewFiles is { Count: > 0 })
+        var assemblyFiles = new HashSet<string>()
         {
-            AssemblyFileMonitor.UpdateAssemblies();
+            "Helpers",
+            "Storage2",
+            "Collections2",
+            "ParameterManagement2",
+            "Utilities2",
+            "AutomationTables2",
+            "FilterAutomationTables",
+            "ParameterAutomationTables",
+            "BrowserAutomationTables",
+        };
 
-            PythonEngine.ShutdownLight();
-            PythonEngine.InitializeLight();
+        if (_isLoaded)
+        {
+            using (Py.GIL())
+            {
+                dynamic sys = Py.Import("sys");
+
+                foreach (var mod in assemblyFiles)
+                {
+                    if (sys.modules.__contains__(mod))
+                    {
+                        sys.modules.pop(mod);
+                    }
+                }
+            }
         }
+        else
+        {
+            _isLoaded = true;
+        }
+
+        var path = @"C:\Users\hoyer\AppData\Roaming\Autodesk\Revit\Addins\2024\RevitAutomationTables";
+
+        foreach (var fileName in assemblyFiles)
+        {
+            var sourceFile = Path.Combine(path, $"{fileName}.dll");
+            if (File.Exists(sourceFile))
+            {
+                var assemblyName = AssemblyName.GetAssemblyName(sourceFile);
+                var loadedAssembly = AppDomain.CurrentDomain.GetAssemblies()
+                    .Where(a => a.GetName().Name == assemblyName.Name)
+                    .OrderByDescending(a => a.GetName().Version)
+                    .FirstOrDefault();
+
+                if (loadedAssembly == null || assemblyName.Version > loadedAssembly.GetName().Version)
+                {
+                    var bytes = File.ReadAllBytes(sourceFile);
+                    Assembly.Load(bytes);
+                }
+            }
+        }
+
+        PythonEngine.ShutdownLight();
+        PythonEngine.InitializeLight();
+
+        // if (AssemblyFileMonitor.NewFiles is { Count: > 0 })
+        // {
+        //     AssemblyFileMonitor.UpdateAssemblies();
+        // 
+        //     PythonEngine.ShutdownLight();
+        //     PythonEngine.InitializeLight();
+        // }*/
 
         var reloadMods = new HashSet<string>();
 
@@ -374,7 +434,7 @@ public class ExecuteEventHandler : IExternalEventHandler
         // Find project root by delegating to helper
         projectRoot = FindProjectRoot(fileDir);
 
-        // Walk upwards from the file's directory, collecting package folder names that contain __init__.py
+        // Walk upwards from the file's directory, collecting package folder names that contain __init__.
         var packageParts = new List<string>();
         string current = fileDir;
         while (!string.IsNullOrEmpty(current))
