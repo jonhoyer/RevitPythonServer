@@ -37,6 +37,8 @@ public class ConnectorApplication : IExternalApplication
 
             Paths.Setup();
             Python.Setup();
+
+            AssemblyFileMonitor.DirectoryPath = Settings.AssemblyPath;
         }
         else
         {

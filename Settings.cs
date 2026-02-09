@@ -9,11 +9,13 @@ internal static class Settings
     private const int DefaultDebugPort = 9001;
     private const int DefaultExecutePort = 5000;
     private const string DefaultHost = "127.0.0.1";
+    private const string DefaultAssemblyPath = "";
     private const string FileName = "pycharmconnector.json";
 
     public static int DebugPort { get; private set; } = DefaultDebugPort;
     public static int ExecutePort { get; private set; } = DefaultExecutePort;
     public static string Host { get; private set; } = DefaultHost;
+    public static string AssemblyPath { get; private set; } = DefaultAssemblyPath;
 
     public static void Load()
     {
@@ -25,7 +27,7 @@ internal static class Settings
             if (!File.Exists(path))
             {
                 // create a helpful default file for end users
-                var defaultJson = "{\n  \"host\": \"" + DefaultHost + "\",\n  \"debugPort\": " + DefaultDebugPort + ",\n  \"executePort\": " + DefaultExecutePort + "\n}\n";
+                var defaultJson = "{\n  \"host\": \"" + DefaultHost + "\",\n  \"debugPort\": " + DefaultDebugPort + ",\n  \"executePort\": " + DefaultExecutePort + ",\n  \"assemblyPath\": \"" + DefaultAssemblyPath + "\"\n}\n";
                 try
                 {
                     File.WriteAllText(path, defaultJson);
@@ -37,6 +39,7 @@ internal static class Settings
 
                 DebugPort = DefaultDebugPort;
                 ExecutePort = DefaultExecutePort;
+                AssemblyPath = DefaultAssemblyPath;
                 return;
             }
 
@@ -45,11 +48,13 @@ internal static class Settings
             Host = ParseString(text, "host") ?? ParseString(text, "debugHost") ?? DefaultHost;
             DebugPort = ParsePort(text, "debugPort") ?? DefaultDebugPort;
             ExecutePort = ParsePort(text, "executePort") ?? DefaultExecutePort;
+            AssemblyPath = ParseString(text, "assemblyPath") ?? DefaultAssemblyPath;
         }
         catch
         {
             DebugPort = DefaultDebugPort;
             ExecutePort = DefaultExecutePort;
+            AssemblyPath = DefaultAssemblyPath;
         }
     }
 

@@ -27,6 +27,16 @@ public class ExecuteEventHandler : IExternalEventHandler
 
     public void Execute(UIApplication app)
     {
+        if (AssemblyFileMonitor.NewFiles is { Count: > 0 })
+        {
+            AssemblyFileMonitor.UpdateAssemblies();
+
+            PythonEngine.ShutdownLight();
+            PythonEngine.InitializeLight();
+        }
+
+        var reloadMods = new HashSet<string>();
+
         using (Py.GIL())
         {
             try
@@ -38,7 +48,7 @@ public class ExecuteEventHandler : IExternalEventHandler
                 {
                     try
                     {
-                        ExecuteRemoteRequest();
+                        ExecuteRemoteRequest(ref reloadMods);
                     }
                     catch
                     {
@@ -54,7 +64,7 @@ public class ExecuteEventHandler : IExternalEventHandler
 
     }
 
-    private void ExecuteRemoteRequest()
+    private void ExecuteRemoteRequest(ref HashSet<string> reloadedModules)
     {
         var buffer = new byte[8192];
         var stream = Client.GetStream();
@@ -137,6 +147,26 @@ public class ExecuteEventHandler : IExternalEventHandler
                     Python.sys.path.append(projRoot);
                     Python.sys.path.append(Path.GetDirectoryName(filename));
 
+                    if (!reloadedModules.Contains(filename))
+                    {
+                        var keys = Python.sys.modules.keys();
+                        foreach (PyObject key in keys)
+                        {
+                            dynamic mod = Python.sys.modules.get(key);
+
+                            if (mod == null)
+                                continue;
+
+                            if (mod.__dict__.__contains__("__file__")
+                                && mod.__file__ == filename)
+                            {
+                                Python.sys.modules.pop(key);
+                                reloadedModules.Add(filename);
+                                break;
+                            }
+                        }
+                    }
+
                     dynamic module = Py.Import(moduleName);
                     dynamic targetMethod = module.GetAttr(methodname);
 
@@ -178,7 +208,7 @@ public class ExecuteEventHandler : IExternalEventHandler
                                     {
                                         try
                                         {
-                                            ExecuteRemoteRequest();
+                                            ExecuteRemoteRequest(ref reloadedModules);
                                         }
                                         catch
                                         {
@@ -188,7 +218,7 @@ public class ExecuteEventHandler : IExternalEventHandler
                                 }
                                 else
                                 {
-                                    ExecuteRemoteRequest();
+                                    ExecuteRemoteRequest(ref reloadedModules);
                                 }
                             }
                         }
