@@ -183,9 +183,6 @@ public class ExecuteEventHandler : IExternalEventHandler
 
                     try
                     {
-                        if (!Python.FixtureValues.ContainsKey(moduleName))
-                            Python.FixtureValues[moduleName] = new();
-
                         dynamic runpy = Py.Import("execute_path");
                         dynamic result = runpy.run_test_method(targetMethod, args, new PyDict());
 
@@ -199,7 +196,7 @@ public class ExecuteEventHandler : IExternalEventHandler
                         {
                             foreach (var x in result)
                             {
-                                Python.FixtureValues[moduleName][methodname] = x;
+                                Python.FixtureValues[methodname] = x;
 
                                 stream.Close();
                                 stream.Dispose();
@@ -255,8 +252,7 @@ public class ExecuteEventHandler : IExternalEventHandler
         {
             string paramName = paramEntry.name.ToString();
 
-            if (Python.FixtureValues.TryGetValue(modulename, out var module)
-                && module.TryGetValue(paramName, out var fixtureValue))
+            if (Python.FixtureValues.TryGetValue(paramName, out var fixtureValue))
             {
                 args.append(fixtureValue);
             }

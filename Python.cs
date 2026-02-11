@@ -33,7 +33,7 @@ public static class Python
     internal static dynamic inspect;
     internal static dynamic main;
 
-    internal static Dictionary<string, Dictionary<string, dynamic>> FixtureValues = new();
+    internal static Dictionary<string, dynamic> FixtureValues = new();
 
     public static void Setup()
     {
