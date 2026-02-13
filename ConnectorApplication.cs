@@ -13,9 +13,11 @@ public class ConnectorApplication : IExternalApplication
 
         DebugEventHandler.PortNumber = Settings.DebugPort;
         ExecuteEventHandler.PortNumber = Settings.ExecutePort;
+        PytestEventHandler.PortNumber = Settings.TestPort;
 
         if (IPGlobalProperties.GetIPGlobalProperties() is { } props
             && !props.GetActiveTcpListeners().Any(x => x.Port == ExecuteEventHandler.PortNumber)
+            && !props.GetActiveTcpListeners().Any(x => x.Port == PytestEventHandler.PortNumber)
             && !props.GetActiveTcpConnections().Any(x => x.LocalEndPoint.Port == DebugEventHandler.PortNumber))
         {
 
@@ -24,6 +26,7 @@ public class ConnectorApplication : IExternalApplication
                 Paths.Start();
                 DebugEventHandler.Start();
                 ExecuteEventHandler.Start();
+                PytestEventHandler.Start();
                 AssemblyFileMonitor.Start();
             }
             else
@@ -33,6 +36,7 @@ public class ConnectorApplication : IExternalApplication
 
             DebugEventHandler.DebugExternalEvent = ExternalEvent.Create(new DebugEventHandler());
             ExecuteEventHandler.ExecuteExternalEvent = ExternalEvent.Create(new ExecuteEventHandler());
+            PytestEventHandler.PytestExternalEvent = ExternalEvent.Create(new PytestEventHandler());
             SuspendEventHandler.SuspendExternalEvent = ExternalEvent.Create(new SuspendEventHandler());
 
             Paths.Setup();
@@ -58,11 +62,13 @@ public class ConnectorApplication : IExternalApplication
         Paths.Stop();
         DebugEventHandler.Stop();
         ExecuteEventHandler.Stop();
+        PytestEventHandler.Stop();
         PythonFileMonitor.Stop();
         AssemblyFileMonitor.Stop();
 
         DebugEventHandler.DebugExternalEvent.Dispose();
         ExecuteEventHandler.ExecuteExternalEvent.Dispose();
+        PytestEventHandler.PytestExternalEvent.Dispose();
         SuspendEventHandler.SuspendExternalEvent.Dispose();
 
         try
@@ -82,6 +88,7 @@ public class ConnectorApplication : IExternalApplication
         Paths.Start();
         DebugEventHandler.Start();
         ExecuteEventHandler.Start();
+        PytestEventHandler.Start();
         AssemblyFileMonitor.Start();
     }
 }

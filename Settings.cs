@@ -7,13 +7,15 @@ namespace PyCharmConnector;
 internal static class Settings
 {
     private const int DefaultDebugPort = 9001;
-    private const int DefaultExecutePort = 5000;
+    private const int DefaultExecutePort = 9002;
+    private const int DefaultTestPort = 9003;
     private const string DefaultHost = "127.0.0.1";
     private const string DefaultAssemblyPath = "";
     private const string FileName = "pycharmconnector.json";
 
     public static int DebugPort { get; private set; } = DefaultDebugPort;
     public static int ExecutePort { get; private set; } = DefaultExecutePort;
+    public static int TestPort { get; private set; } = DefaultTestPort;
     public static string Host { get; private set; } = DefaultHost;
     public static string AssemblyPath { get; private set; } = DefaultAssemblyPath;
 
@@ -48,6 +50,7 @@ internal static class Settings
             Host = ParseString(text, "host") ?? ParseString(text, "debugHost") ?? DefaultHost;
             DebugPort = ParsePort(text, "debugPort") ?? DefaultDebugPort;
             ExecutePort = ParsePort(text, "executePort") ?? DefaultExecutePort;
+            TestPort = ParsePort(text, "testPort") ?? DefaultTestPort;
             AssemblyPath = ParseString(text, "assemblyPath") ?? DefaultAssemblyPath;
         }
         catch

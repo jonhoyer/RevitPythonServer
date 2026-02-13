@@ -1,8 +1,6 @@
 using Autodesk.Revit.UI;
 using Python.Runtime;
 using System;
-using System.IO;
-using System.Reflection;
 using System.Threading;
 
 namespace PyCharmConnector;
