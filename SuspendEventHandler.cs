@@ -17,8 +17,6 @@ public class SuspendEventHandler : IExternalEventHandler
 
     public void Execute(UIApplication app)
     {
-
-        // Delegate actual work into the Python instance so we keep handler tiny.
         try
         {
             if (AssemblyFileMonitor.NewFiles is { Count: > 0 })
@@ -43,13 +41,11 @@ public class SuspendEventHandler : IExternalEventHandler
         }
         catch
         {
-            // swallow - keep handler robust
         }
     }
 
     public static void StartPollThread()
     {
-        // avoid creating duplicate background threads
         if (_backgroundThread != null && _backgroundThread.IsAlive)
             return;
 
@@ -64,7 +60,6 @@ public class SuspendEventHandler : IExternalEventHandler
                 }
                 catch
                 {
-                    // swallow any exceptions thrown when raising the event
                 }
 
                 try
@@ -90,7 +85,6 @@ public class SuspendEventHandler : IExternalEventHandler
         _stopRequested = true;
         if (_backgroundThread != null && _backgroundThread.IsAlive)
         {
-            // give the thread a short time to exit gracefully
             if (!_backgroundThread.Join(1000))
             {
                 try
@@ -99,7 +93,6 @@ public class SuspendEventHandler : IExternalEventHandler
                 }
                 catch
                 {
-                    // best effort; swallow exceptions on dispose
                 }
             }
         }

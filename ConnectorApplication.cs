@@ -77,7 +77,6 @@ public class ConnectorApplication : IExternalApplication
         }
         catch
         {
-            // Ignore errors on shutdown
         }
 
         return Result.Succeeded;

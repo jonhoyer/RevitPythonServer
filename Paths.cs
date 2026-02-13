@@ -35,21 +35,18 @@ public static class Paths
 
     public static void Setup()
     {
-        // Prefer the assembly location; fall back to AppDomain base directory
         var asmLocation = Path.GetDirectoryName(typeof(Paths).Assembly.Location);
         BaseFolder = !string.IsNullOrEmpty(asmLocation)
             ? asmLocation
             : AppDomain.CurrentDomain.BaseDirectory;
 
-        // Example layout: installer places files next to the add-in
-        PathToPython = Path.Combine(BaseFolder, "Python"); // the embeddable interpreter folder
+        PathToPython = Path.Combine(BaseFolder, "Python");
         PathToLib = Path.Combine(PathToPython, "Lib", "site-packages");
-        PathToScripts = Path.Combine(BaseFolder, "Scripts"); // communication helper scripts
+        PathToScripts = Path.Combine(BaseFolder, "Scripts");
     }
 
     public static void Start()
     {
-        // avoid creating duplicate background threads
         if (_backgroundThread != null && _backgroundThread.IsAlive)
             return;
 
@@ -60,7 +57,6 @@ public static class Paths
             {
                 try
                 {
-                    // check each process with the desired name
                     foreach (var process in Process.GetProcessesByName(ProcessName))
                     {
                         if (process?.MainModule?.FileName is { } exePath
@@ -80,10 +76,9 @@ public static class Paths
                 }
                 catch
                 {
-                    // resilient: ignore any transient failure and continue polling
                 }
 
-                Thread.Sleep(PollIntervalMs); // poll interval (1s). Adjust if needed.
+                Thread.Sleep(PollIntervalMs);
             }
         })
         {
@@ -99,7 +94,6 @@ public static class Paths
         _stopRequested = true;
         if (_backgroundThread != null && _backgroundThread.IsAlive)
         {
-            // give the thread a short time to exit gracefully
             if (!_backgroundThread.Join(1000))
             {
                 try
@@ -108,7 +102,6 @@ public static class Paths
                 }
                 catch
                 {
-                    // best effort; swallow exceptions on dispose
                 }
             }
         }

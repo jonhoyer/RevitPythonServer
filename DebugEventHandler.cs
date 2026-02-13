@@ -1,12 +1,10 @@
-﻿using Autodesk.Revit.DB;
-using Autodesk.Revit.UI;
+﻿using Autodesk.Revit.UI;
 using Python.Runtime;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Net.NetworkInformation;
-using System.Reflection;
 using System.Text;
 using System.Threading;
 
@@ -29,7 +27,6 @@ public class DebugEventHandler : IExternalEventHandler
 
     public void Execute(UIApplication app)
     {
-        // Delegate actual work into the Python instance so we keep handler tiny.
         try
         {
             using (Py.GIL())
@@ -39,7 +36,7 @@ public class DebugEventHandler : IExternalEventHandler
                     Python.SetupVariables(app);
 
                     dynamic db = Py.Import("pydevd_pycharm");
-                    db.settrace(host: "localhost", port: 9001, stdoutToServer: true, stderrToServer: true, suspend: false);
+                    db.settrace(host: "localhost", port: PortNumber, stdoutToServer: true, stderrToServer: true, suspend: false);
                 }
                 catch (Exception e)
                 {
@@ -48,7 +45,7 @@ public class DebugEventHandler : IExternalEventHandler
                         try
                         {
                             dynamic db = Py.Import("pydevd_pycharm");
-                            db.settrace(host: "localhost", port: 9001, stdout_to_server: true, stderr_to_server: true, suspend: false);
+                            db.settrace(host: "localhost", port: PortNumber, stdout_to_server: true, stderr_to_server: true, suspend: false);
                         }
                         catch
                         {
@@ -59,13 +56,11 @@ public class DebugEventHandler : IExternalEventHandler
         }
         catch
         {
-            // swallow - keep handler robust
         }
     }
 
     public static void StopTrace()
     {
-        // Delegate actual work into the Python instance so we keep handler tiny.
         try
         {
             using (Py.GIL())
@@ -82,13 +77,11 @@ public class DebugEventHandler : IExternalEventHandler
         }
         catch
         {
-            // swallow - keep handler robust
         }
     }
 
     public static void Start()
     {
-        // avoid creating duplicate background threads
         if (_backgroundThread != null && _backgroundThread.IsAlive)
             return;
 
@@ -103,7 +96,6 @@ public class DebugEventHandler : IExternalEventHandler
                     var processes = Process.GetProcessesByName(ProcessName);
                     var currentPids = new HashSet<int>(processes.Select(p => p.Id));
 
-                    // check each process with the desired name
                     foreach (var process in processes)
                     {
                         try
@@ -118,7 +110,6 @@ public class DebugEventHandler : IExternalEventHandler
                                         continue;
                                     }
 
-                                    // first time we detect this process listening on the port -> execute task
                                     try
                                     {
                                         DebugExternalEvent.Raise();
@@ -127,14 +118,11 @@ public class DebugEventHandler : IExternalEventHandler
                                     }
                                     catch
                                     {
-                                        // swallow exceptions from user-provided handler to keep monitor running
                                     }
-                                    // store the Process instance so we can provide it to the teardown callback later
                                 }
                             }
                             else if (_connectedProcesses.TryGetValue(process.Id, out var stored))
                             {
-                                // process does not listen on the port anymore -> call teardown if it was previously connected
                                 try
                                 {
                                     StopTrace();
@@ -143,13 +131,11 @@ public class DebugEventHandler : IExternalEventHandler
                                 }
                                 catch
                                 {
-                                    // ignore
                                 }
                             }
                         }
                         catch
                         {
-                            // process might exit between enumeration and inspection; if tracked, attempt to teardown
                             if (_connectedProcesses.TryGetValue(process.Id, out var stored))
                             {
                                 try
@@ -160,13 +146,11 @@ public class DebugEventHandler : IExternalEventHandler
                                 }
                                 catch
                                 {
-                                    // ignore
                                 }
                             }
                         }
                     }
 
-                    // clean up entries for PIDs that no longer exist (process exited)
                     var removed = _connectedProcesses.Keys.Where(pid => !currentPids.Contains(pid)).ToList();
                     foreach (var pid in removed)
                     {
@@ -187,10 +171,9 @@ public class DebugEventHandler : IExternalEventHandler
                 }
                 catch
                 {
-                    // resilient: ignore any transient failure and continue polling
                 }
 
-                Thread.Sleep(PollIntervalMs); // poll interval (1s). Adjust if needed.
+                Thread.Sleep(PollIntervalMs);
             }
         })
         {
@@ -206,7 +189,6 @@ public class DebugEventHandler : IExternalEventHandler
         _stopRequested = true;
         if (_backgroundThread != null && _backgroundThread.IsAlive)
         {
-            // give the thread a short time to exit gracefully
             if (!_backgroundThread.Join(1000))
             {
                 try
@@ -215,16 +197,11 @@ public class DebugEventHandler : IExternalEventHandler
                 }
                 catch
                 {
-                    // best effort; swallow exceptions on dispose
                 }
             }
         }
     }
 
-    /// <summary>
-    /// Query netstat to find the PID that is listening on the specified TCP port.
-    /// Returns the PID or null when no listening process is found.
-    /// </summary>
     private static int? GetTcpListenerPid(int portToFind)
     {
         try
@@ -266,7 +243,6 @@ public class DebugEventHandler : IExternalEventHandler
         }
         catch
         {
-            // ignore and return null
         }
 
         return null;

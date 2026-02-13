@@ -28,7 +28,6 @@ internal static class Settings
 
             if (!File.Exists(path))
             {
-                // create a helpful default file for end users
                 var defaultJson = "{\n  \"host\": \"" + DefaultHost + "\",\n  \"debugPort\": " + DefaultDebugPort + ",\n  \"executePort\": " + DefaultExecutePort + ",\n  \"assemblyPath\": \"" + DefaultAssemblyPath + "\"\n}\n";
                 try
                 {
@@ -36,7 +35,6 @@ internal static class Settings
                 }
                 catch
                 {
-                    // ignore write failures (e.g., protected location). We'll just use defaults.
                 }
 
                 DebugPort = DefaultDebugPort;
@@ -47,7 +45,7 @@ internal static class Settings
 
             var text = File.ReadAllText(path);
 
-            Host = ParseString(text, "host") ?? ParseString(text, "debugHost") ?? DefaultHost;
+            Host = ParseString(text, "host") ?? DefaultHost;
             DebugPort = ParsePort(text, "debugPort") ?? DefaultDebugPort;
             ExecutePort = ParsePort(text, "executePort") ?? DefaultExecutePort;
             TestPort = ParsePort(text, "testPort") ?? DefaultTestPort;
@@ -68,7 +66,6 @@ internal static class Settings
 
             try
             {
-                // very small and tolerant JSON parse for a single integer value
                 var pattern = $"\"{Regex.Escape(key)}\"\\s*:\\s*(\\d+)";
                 var m = Regex.Match(json, pattern, RegexOptions.IgnoreCase);
             if (m.Success && int.TryParse(m.Groups[1].Value, out var port))
@@ -79,7 +76,6 @@ internal static class Settings
         }
         catch
         {
-            // ignore and fall through to null
         }
 
         return null;
@@ -99,7 +95,6 @@ internal static class Settings
         }
         catch
         {
-            // ignore
         }
 
         return null;
