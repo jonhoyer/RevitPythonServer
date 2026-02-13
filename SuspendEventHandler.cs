@@ -19,14 +19,6 @@ public class SuspendEventHandler : IExternalEventHandler
     {
         try
         {
-            if (AssemblyFileMonitor.NewFiles is { Count: > 0 })
-            {
-                AssemblyFileMonitor.UpdateAssemblies();
-            
-                PythonEngine.ShutdownLight();
-                PythonEngine.InitializeLight();
-            }
-
             using (Py.GIL())
             {
                 try

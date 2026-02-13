@@ -27,14 +27,6 @@ public class ExecuteEventHandler : IExternalEventHandler
 
     public void Execute(UIApplication app)
     {
-        if (AssemblyFileMonitor.NewFiles is { Count: > 0 })
-        {
-            AssemblyFileMonitor.UpdateAssemblies();
-        
-            PythonEngine.ShutdownLight();
-            PythonEngine.InitializeLight();
-        }
-
         using (Py.GIL())
         {
             Python.SetupVariables(app);
