@@ -95,9 +95,9 @@ namespace PyCharmConnector
             ref HashSet<FileInfo> newFiles,
             ref HashSet<FileInfo> loadedFiles)
         {
-            var allFilePaths = allFiles.Select(x => x.FullName);
-            var newFilePaths = newFiles.Select(x => x.FullName);
-            var loadedFilePaths = loadedFiles.Select(x => x.FullName);
+            var allFilePaths = allFiles.Where(x => x != null).Select(x => x.FullName);
+            var newFilePaths = newFiles.Where(x => x != null).Select(x => x.FullName);
+            var loadedFilePaths = loadedFiles.Where(x => x != null).Select(x => x.FullName);
 
             bool load = false;
 
@@ -118,7 +118,7 @@ namespace PyCharmConnector
                     var name = metadataReader.GetString(reference.Name);
                     var dllName = $"{name}.dll";
 
-                    if (loadedFiles.FirstOrDefault(f => f.Name == dllName) is { } lFile)
+                    if (loadedFiles.FirstOrDefault(f => f != null && f.Name == dllName) is { } lFile)
                     {
                         if (newFilePaths.Contains(lFile.FullName))
                             load = true;
