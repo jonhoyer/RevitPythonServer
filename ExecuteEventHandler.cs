@@ -105,13 +105,17 @@ public class ExecuteEventHandler : IExternalEventHandler
         if (!PythonFileMonitor.IsFolderTracked(projRoot))
             PythonFileMonitor.MonitorFolderAndSubFolders(projRoot);
 
+        Python.sys.path.append(projRoot);
+        Python.sys.path.append(Path.GetDirectoryName(filename));
+
         dynamic runpy = DebugEventHandler.IsConnected
             ? Py.Import("runpy")
             : Py.Import("execute_path");
 
         try
         {
-            if (!string.IsNullOrEmpty(moduleName))
+            if (!string.IsNullOrEmpty(moduleName)
+                && moduleName != Path.GetFileNameWithoutExtension(filename))
             {
                 Python.sys.path.append(projRoot);
                 runpy.run_module(moduleName, run_name: "__main__");
