@@ -7,7 +7,7 @@ namespace PyCharmConnector;
 
 public class SuspendEventHandler : IExternalEventHandler
 {
-    private const int PollIntervalMs = 100;
+    private const int PollIntervalMs = 500;
 
     private static Thread _backgroundThread;
     private static volatile bool _stopRequested;
@@ -23,7 +23,8 @@ public class SuspendEventHandler : IExternalEventHandler
             {
                 try
                 {
-                    Python.SetupVariables(app);
+                    // TODO implement variable loading another way
+                    // Python.SetupVariables(app);
                     PythonEngine.Exec("pass", null, Py.Import("main").GetAttr("__dict__"));
                 }
                 catch (Exception)
