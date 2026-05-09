@@ -31,7 +31,7 @@ public class ExecuteEventHandler : IExternalEventHandler
         {
             Python.SetupVariables(app);
 
-            var buffer = new byte[8192];
+            var buffer = new byte[4096 * 24];
             var stream = Client.GetStream();
             var bytesRead = stream.Read(buffer, 0, buffer.Length);
             var request = Encoding.UTF8.GetString(buffer, 0, bytesRead);
