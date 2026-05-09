@@ -9,14 +9,15 @@ import difflib
 import pprint
 import traceback
 
-try:
-    config_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pycharmconnector.json")
-    with open(p, "r", encoding="utf-8") as f:
-        config = json.load(f)
-    HOST = config.get("host") or "127.0.0.1"
-    TEST_PORT = int(config.get("testPort")) or 9003
-except Exception:
-    HOST, TEST_PORT = "127.0.0.1", 9003
+dirname = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+config_file = os.path.join(dirname, "pycharmconnector.json")
+with open(config_file, encoding="utf-8") as f:
+    config = json.load(f)
+
+HOST = config.get("host")
+PORT = int(config.get("testPort"))
+REAL_PY = os.environ.get("REAL_PY", sys.executable)
+DEBUG = os.environ.get("PYTHON_WRAPPER_DEBUG") in ("1", "true", "True")
 
 
 @wrapt.decorator
@@ -41,7 +42,7 @@ def revit(wrapped, instance=None, args=None, kwargs=None):
 
 
 def send_test_message(filename, methodname):
-    with socket.create_connection((HOST, TEST_PORT)) as sock:
+    with socket.create_connection((HOST, PORT)) as sock:
         sock.sendall(json.dumps({
             "filename": filename,
             "methodname": methodname

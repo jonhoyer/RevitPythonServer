@@ -7,17 +7,14 @@ import socket
 import traceback
 import subprocess
 
-try:
-    config_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pycharmconnector.json")
-    with open(p, "r", encoding="utf-8") as f:
-        config = json.load(f)
-    HOST = config.get("host") or "127.0.0.1"
-    TEST_PORT = int(config.get("executePort")) or 9002
-except Exception:
-    HOST, PORT = "127.0.0.1", 9002
+dirname = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+config_file = os.path.join(dirname, "pycharmconnector.json")
+with open(config_file, encoding="utf-8") as f:
+    config = json.load(f)
 
+HOST = config.get("host")
+PORT = int(config.get("executePort"))
 REAL_PY = os.environ.get("REAL_PY", sys.executable)
-
 DEBUG = os.environ.get("PYTHON_WRAPPER_DEBUG") in ("1", "true", "True")
 
 
@@ -88,7 +85,7 @@ def find_pycharm_project_root(start_path):
 
 def main(argv):
     dbg("wrapper start: argv=" + repr(argv) + " REAL_PY=" + repr(REAL_PY))
-    if argv.__len__() == 2 and find_pycharm_project_root(argv[1]) != None:
+    if find_pycharm_project_root(argv[1]) != None:
         execute_remote(argv[1:])
     else:
         # Delegate everything else to the real python executable: exact handover
