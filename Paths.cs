@@ -1,3 +1,4 @@
+using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using System;
 using System.Collections.Generic;
@@ -36,9 +37,7 @@ public static class Paths
     public static void Setup()
     {
         var asmLocation = Path.GetDirectoryName(typeof(Paths).Assembly.Location);
-        BaseFolder = !string.IsNullOrEmpty(asmLocation)
-            ? asmLocation
-            : AppDomain.CurrentDomain.BaseDirectory;
+        BaseFolder = @"C:\Users\hoyer\AppData\Roaming\Autodesk\Revit\Addins\2026\RevitPycharm";
 
         PathToPython = Path.Combine(BaseFolder, "Python");
         PathToLib = Path.Combine(PathToPython, "Lib", "site-packages");

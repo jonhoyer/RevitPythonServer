@@ -42,19 +42,23 @@ public class PytestEventHandler : IExternalEventHandler
         {
             try
             {
-                Python.SetupVariables(app);
+                // Python.SetupVariables(app);
 
-                while (true)
-                {
-                    try
-                    {
-                        ExecuteRemoteRequest(ref reloadMods);
-                    }
-                    catch
-                    {
-                        break;
-                    }
-                }
+                Python.sys.path.append("C:\\Users\\hoyer\\source\\repos\\fireschnupfen\\PythonBridgeProject");
+                dynamic runpy = Py.Import("revittest2");
+                runpy.execute_remote_method();
+
+                // while (true)
+                // {
+                //     try
+                //     {
+                //         ExecuteRemoteRequest(ref reloadMods);
+                //     }
+                //     catch
+                //     {
+                //         break;
+                //     }
+                // }
             }
             catch (Exception e)
             {
@@ -74,112 +78,79 @@ public class PytestEventHandler : IExternalEventHandler
         var request = Encoding.UTF8.GetString(buffer, 0, bytesRead);
         var message = JObject.Parse(request);
 
+        Python.main.traceback = null;
+        Python.sys.stdout = new SilentSocketWriter(stream, 1);
+        Python.sys.stderr = new SilentSocketWriter(stream, 2);
+
+        string filename = message["file"].ToObject<string>();
+        string methodname = message["method"].ToObject<string>();
+        dynamic args = message["args"].ToObject<dynamic>();
+        dynamic kwargs = message["kwargs"].ToObject<dynamic>();
+
+        string folderName = Path.GetDirectoryName(filename);
+
+        var moduleName = Python.GetModuleName(filename, out var projRoot);
+        if (!PythonFileMonitor.IsFolderTracked(projRoot))
+            PythonFileMonitor.MonitorFolderAndSubFolders(projRoot);
+
+        Python.sys.path.append(projRoot);
+        Python.sys.path.append(Path.GetDirectoryName(filename));
+
+        if (!reloadedModules.Contains(filename))
+        {
+            foreach (PyObject key in Python.sys.modules.keys())
+            {
+                if (Python.sys.modules.get(key) is { } mod)
+                    if (mod.__dict__.__contains__("__file__"))
+                        if (mod.__file__ == filename)
+                        {
+                            Python.sys.modules.pop(key);
+                            reloadedModules.Add(filename);
+                            break;
+                        }
+            }
+        }
+
+        dynamic module = Py.Import(moduleName);
+        dynamic targetMethod = module.GetAttr(methodname);
+        dynamic runpy = Py.Import("revittest");
+        dynamic result = runpy.run_test_method(targetMethod, args, kwargs);
+
+        dynamic json = Py.Import("json");
+        JObject envelope;
+
+        // Simple strategy: let Python produce a JSON-safe representation with type tags
         try
         {
-            Python.main.traceback = null;
-            Python.sys.stdout = new SilentSocketWriter(stream, 1);
-            Python.sys.stderr = new SilentSocketWriter(stream, 2);
-
-            string filename = message["filename"].ToObject<string>();
-            string methodname = message["methodname"].ToObject<string>();
-            string folderName = Path.GetDirectoryName(filename);
-
-            var moduleName = Python.GetModuleName(filename, out var projRoot);
-            if (!PythonFileMonitor.IsFolderTracked(projRoot))
-                PythonFileMonitor.MonitorFolderAndSubFolders(projRoot);
-
-            Python.sys.path.append(projRoot);
-            Python.sys.path.append(Path.GetDirectoryName(filename));
-
-            if (!reloadedModules.Contains(filename))
+            dynamic built = PythonEngine.Eval("lambda o: (lambda __to__: __to__(o))(globals().get('to_serializable'))", new PyDict()); // placeholder if helper is registered
+                                                                                                                                  // Fallback: ask Python to json.dumps with default=str for unknowns
+            string payload = json.dumps(result, new PyDict())?.ToString() ?? result.ToString();
+            envelope = new JObject
             {
-                foreach (PyObject key in Python.sys.modules.keys())
-                {
-                    if (Python.sys.modules.get(key) is { } mod)
-                        if (mod.__dict__.__contains__("__file__"))
-                            if (mod.__file__ == filename)
-                            {
-                                Python.sys.modules.pop(key);
-                                reloadedModules.Add(filename);
-                                break;
-                            }
-                }
-            }
-
-            dynamic module = Py.Import(moduleName);
-            dynamic targetMethod = module.GetAttr(methodname);
-            dynamic args = ResolveFixtureArguments(targetMethod, moduleName, stream);
-            dynamic runpy = Py.Import("revittest");
-            dynamic result = runpy.run_test_method(targetMethod, args, new PyDict());
-
-            if (Python.main.traceback != null)
-            {
-                stream.WriteString((string)Python.main.traceback.ToString());
-            }
-
-            if (targetMethod.ToString().StartsWith("<pytest_fixture"))
-            {
-                foreach (var x in result)
-                {
-                    Python.FixtureValues[methodname] = x;
-
-                    stream.Close();
-                    stream.Dispose();
-                    Thread.Sleep(PollIntervalMs);
-
-                    if (targetMethod._fixture_function_marker.scope == "session")
-                    {
-                        while (true)
-                        {
-                            try
-                            {
-                                ExecuteRemoteRequest(ref reloadedModules);
-                            }
-                            catch
-                            {
-                                break;
-                            }
-                        }
-                    }
-                    else
-                    {
-                        ExecuteRemoteRequest(ref reloadedModules);
-                    }
-                }
-            }
+                ["status"] = "ok",
+                ["type"] = "json",               // indicate this payload is JSON produced by Python
+                ["payload"] = JToken.Parse(payload)
+            };
         }
-        catch (Exception ex)
+        catch
         {
-            stream.WriteString($"@stderr{ex.Message}");
+            // safest fallback: string repr
+            envelope = new JObject
+            {
+                ["status"] = "ok",
+                ["type"] = result == null ? "null" : result.__class__.__name__,
+                ["value"] = result != null ? JToken.FromObject(result.ToString()) : JValue.CreateNull()
+            };
         }
+
+        var respStr = envelope.ToString(Newtonsoft.Json.Formatting.None);
+        var respBytes = Encoding.UTF8.GetBytes(respStr);
+        stream.Write(respBytes, 0, respBytes.Length);
+        stream.Flush();
 
         stream.Close();
         stream.Dispose();
         Thread.Sleep(PollIntervalMs);
-    }
-
-    private static PyList ResolveFixtureArguments(dynamic targetMethod, string modulename, NetworkStream stream)
-    {
-        dynamic signature = Python.inspect.signature(targetMethod);
-        dynamic parameters = signature.parameters;
-        dynamic args = new PyList();
-
-        foreach (var paramEntry in parameters.values())
-        {
-            string paramName = paramEntry.name.ToString();
-
-            if (Python.FixtureValues.TryGetValue(paramName, out var fixtureValue))
-            {
-                args.append(fixtureValue);
-            }
-            else
-            {
-                stream.WriteString($"E       fixture '{paramName}' not found");
-                throw new ArgumentException();
-            }
-        }
-
-        return args;
     }
 
     public static void Start()
@@ -196,14 +167,20 @@ public class PytestEventHandler : IExternalEventHandler
                 continue;
             }
 
-            var listener = new TcpListener(IPAddress.Loopback, PortNumber);
-            listener.Start();
+            while (!_stopRequested
+                   && !DebugEventHandler.IsConnected)
+            {
+                continue;
+            }
+
+            // var listener = new TcpListener(IPAddress.Loopback, PortNumber);
+            // listener.Start();
 
             while (!_stopRequested)
             {
                 try
                 {
-                    Client = listener.AcceptTcpClient();
+                    // Client = listener.AcceptTcpClient();
                     PytestExternalEvent.Raise();
                 }
                 catch

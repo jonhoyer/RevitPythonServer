@@ -15,7 +15,8 @@ public class DebugEventHandler : IExternalEventHandler
     private const int PollIntervalMs = 100;
     private const string ProcessName = "pycharm64";
 
-    private static Thread _backgroundThread;
+    public static Thread _backgroundThread;
+
     private static volatile bool _stopRequested;
     private static readonly Dictionary<int, Process> _connectedProcesses = new Dictionary<int, Process>();
     internal static int PortNumber;
@@ -33,10 +34,17 @@ public class DebugEventHandler : IExternalEventHandler
             {
                 try
                 {
-                    Python.SetupVariables(app);
+                    // Python.SetupVariables(app);
+                    // 
+                    // dynamic db = Py.Import("pydevd_pycharm");
+                    // db.settrace(host: "localhost", port: PortNumber, stdoutToServer: true, stderrToServer: true, suspend: false);
+                    // 
+                    // Python.sys.path.append("C:\\Users\\hoyer\\source\\repos\\fireschnupfen\\PythonBridgeProject");
+                    
+                    dynamic remote_execution_bridge = Py.Import("remote_execution_bridge");
 
-                    dynamic db = Py.Import("pydevd_pycharm");
-                    db.settrace(host: "localhost", port: PortNumber, stdoutToServer: true, stderrToServer: true, suspend: false);
+                    remote_execution_bridge.initialize_bridge_event();
+                    remote_execution_bridge.start_background_server();
                 }
                 catch (Exception e)
                 {
