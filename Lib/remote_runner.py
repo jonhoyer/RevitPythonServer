@@ -49,7 +49,7 @@ def execute_remote(args):
         sock.sendall(json.dumps(message).encode("utf-8"))
         sock.shutdown(socket.SHUT_WR)
         while True:
-            data = sock.recv(4096*2)
+            data = sock.recv(4096*24)
             response = data.decode("utf-8")
             if response.startswith("@stderr"):
                 sys.stderr.write(response.removeprefix("@stderr"))
