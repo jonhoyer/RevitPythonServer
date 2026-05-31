@@ -1,3 +1,4 @@
+using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using Python.Runtime;
 using System;
@@ -10,66 +11,61 @@ public static class Python
 {
     private static IntPtr _threadPointer;
 
-    internal static dynamic sys;
-    internal static dynamic builtins;
-    internal static dynamic inspect;
-    internal static dynamic main;
-
-    internal static Dictionary<string, dynamic> FixtureValues = new();
-
-    public static void Setup()
+    public static void Setup(FileInfo python)
     {
+        var pythonPath = python?.DirectoryName;
+
         Environment.SetEnvironmentVariable(
             "PYTHONHOME",
-            Paths.PathToPython,
+            pythonPath,
             EnvironmentVariableTarget.Process);
 
         Environment.SetEnvironmentVariable(
             "PYTHONPATH", 
-            $"{Paths.PathToPython};{Path.Combine(Paths.PathToPython, "Lib")};{Path.Combine(Paths.PathToPython, "DLLs")}",
+            $"{pythonPath};{Path.Combine(pythonPath, "Lib")};{Path.Combine(pythonPath, "DLLs")}",
             EnvironmentVariableTarget.Process);
         
-        Runtime.PythonDLL = @$"{Paths.PathToPython}\{Paths.PythonVersion}.dll";
+        Runtime.PythonDLL = python.FullName;
+
         PythonEngine.Initialize();
         _threadPointer = PythonEngine.BeginAllowThreads();
-
-        using (Py.GIL())
-        {
-            sys = Py.Import("sys");
-            builtins = Py.Import("builtins");
-            inspect = Py.Import("inspect");
-            main = Py.Import("main");
-        }
-    }
-
-    public static dynamic SetupVariables(UIApplication app)
-    {
-        sys.path.append(Paths.PathToLib);
-        sys.path.append(Paths.PathToPydevd);
-        sys.path.append(Paths.PathToHelpers);
-
-        dynamic main = Py.Import("main");
-
-        main.__builtins__.__setitem__("__revit__", app);
-        main.__builtins__.__setitem__("uidoc", app?.ActiveUIDocument);
-        main.__builtins__.__setitem__("doc", app?.ActiveUIDocument?.Document);
-        main.__builtins__.__setitem__("selection", new PyList());
-        if (app?.ActiveUIDocument is { } uidoc
-           && uidoc.Document is { IsValidObject: true} doc 
-           && uidoc.Selection?.GetElementIds() is { Count: > 0 } ids)
-            foreach (var id in ids)
-                main.__builtins__["selection"].append(doc.GetElement(id));
-
-        return sys;
     }
 
     public static void Dispose()
     {
-        PythonEngine.EndAllowThreads(_threadPointer);
-        PythonEngine.Shutdown();
+        try
+        {
+            PythonEngine.EndAllowThreads(_threadPointer);
+            PythonEngine.Shutdown();
+        }
+        catch
+        {
+        }
     }
 
-    internal static string FindProjectRoot(string startDirectory)
+    public static void SetupUIApp(UIApplication app)
+    {
+        dynamic sys = Py.Import("sys");
+        sys.__builtins__.__setitem__("__revit__", app);
+    }
+
+    public static void SetupView(View activeView)
+    {
+        dynamic sys = Py.Import("sys");
+        sys.__builtins__.__setitem__("view", activeView);
+        sys.__builtins__.__setitem__("doc", activeView?.Document);
+        sys.__builtins__.__setitem__("uidoc", new UIDocument(activeView?.Document));
+    }
+
+    public static void SetupSelection(Document doc, ISet<ElementId> selectedIds)
+    {
+        dynamic sys = Py.Import("sys");
+        sys.__builtins__.__setitem__("selection", new PyList());
+        foreach (var id in selectedIds)
+            sys.__builtins__["selection"].append(doc.GetElement(id));
+    }
+
+    /*internal static string FindProjectRoot(string startDirectory)
     {
         if (string.IsNullOrEmpty(startDirectory))
             return null;
@@ -97,9 +93,9 @@ public static class Python
         }
 
         return null;
-    }
+    }*/
 
-    internal static string GetModuleName(string filename, out string projectRoot)
+    /*internal static string GetModuleName(string filename, out string projectRoot)
     {
         projectRoot = null;
 
@@ -162,5 +158,5 @@ public static class Python
 
         string moduleName = string.Join(".", moduleParts).Trim('.');
         return moduleName;
-    }
+    }*/
 }

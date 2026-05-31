@@ -1,7 +1,5 @@
 {
     "host": "127.0.0.1",
-    "debugPort": 11001,
-    "executePort": 11002,
-    "testPort": 11003,
-    "assemblyPath": ""
+    "port": 9001,
+    "pythonPath": "C:\\Users\\hoyer\\AppData\\Local\\Programs\\Python\\Python314\\python314.dll"
 }
