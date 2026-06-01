@@ -23,6 +23,7 @@
     <RevitVersion>2025</RevitVersion>
     <TargetFramework>net8.0-windows</TargetFramework>
     <DefineConstants>$(DefineConstants);REVIT2025</DefineConstants>
+	<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 
 	
@@ -31,6 +32,7 @@
     <RevitVersion>2026</RevitVersion>
     <TargetFramework>net8.0-windows</TargetFramework>
     <DefineConstants>$(DefineConstants);REVIT2026</DefineConstants>
+	<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 	
   <!-- Global Settings -->
@@ -92,9 +94,6 @@
   <ItemGroup>
     <None Update="PyCharmConnector.addin">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-    <None Include="pycharmconnector.json">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
 

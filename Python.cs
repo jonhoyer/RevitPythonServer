@@ -13,22 +13,23 @@ public static class Python
 
     public static void Setup(FileInfo python)
     {
-        var pythonPath = python?.DirectoryName;
+        var venvPath = python.Directory.Parent.FullName;
+        var pythonDll = python.FullName;
 
-        Environment.SetEnvironmentVariable(
-            "PYTHONHOME",
-            pythonPath,
-            EnvironmentVariableTarget.Process);
+        Runtime.PythonDLL = pythonDll;
 
-        Environment.SetEnvironmentVariable(
-            "PYTHONPATH", 
-            $"{pythonPath};{Path.Combine(pythonPath, "Lib")};{Path.Combine(pythonPath, "DLLs")}",
-            EnvironmentVariableTarget.Process);
-        
-        Runtime.PythonDLL = python.FullName;
+        Environment.SetEnvironmentVariable("PYTHONHOME", venvPath);
+        Environment.SetEnvironmentVariable("PYTHONPATH", null);
 
         PythonEngine.Initialize();
         _threadPointer = PythonEngine.BeginAllowThreads();
+
+        using (Py.GIL())
+        {
+            dynamic site = Py.Import("site");
+            string sitePackages = Path.Combine(venvPath, "Lib", "site-packages");
+            site.addsitedir(sitePackages);
+        }
     }
 
     public static void Dispose()
@@ -45,24 +46,24 @@ public static class Python
 
     public static void SetupUIApp(UIApplication app)
     {
-        dynamic sys = Py.Import("sys");
-        sys.__builtins__.__setitem__("__revit__", app);
+        dynamic module = Py.Import("remote_execution_bridge");
+        module.__builtins__.__setitem__("__revit__", app);
     }
 
     public static void SetupView(View activeView)
     {
-        dynamic sys = Py.Import("sys");
-        sys.__builtins__.__setitem__("view", activeView);
-        sys.__builtins__.__setitem__("doc", activeView?.Document);
-        sys.__builtins__.__setitem__("uidoc", new UIDocument(activeView?.Document));
+        dynamic module = Py.Import("remote_execution_bridge");
+        module.__builtins__.__setitem__("view", activeView);
+        module.__builtins__.__setitem__("doc", activeView?.Document);
+        module.__builtins__.__setitem__("uidoc", new UIDocument(activeView?.Document));
     }
 
     public static void SetupSelection(Document doc, ISet<ElementId> selectedIds)
     {
-        dynamic sys = Py.Import("sys");
-        sys.__builtins__.__setitem__("selection", new PyList());
+        dynamic module = Py.Import("remote_execution_bridge");
+        module.__builtins__.__setitem__("selection", new PyList());
         foreach (var id in selectedIds)
-            sys.__builtins__["selection"].append(doc.GetElement(id));
+            module.__builtins__["selection"].append(doc.GetElement(id));
     }
 
     /*internal static string FindProjectRoot(string startDirectory)

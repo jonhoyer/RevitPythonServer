@@ -15,10 +15,9 @@ public class ConnectorApplication : IExternalApplication
     {
         try
         {
-            app.Idling += App_Idling;
+            app.ControlledApplication.ApplicationInitialized += App_ApplicationInitialized;
             app.SelectionChanged += App_SelectionChanged;
             app.ViewActivated += App_ViewActivated;
-            app.ControlledApplication.ApplicationInitialized += App_ApplicationInitialized;
             return Result.Succeeded;
         }
         catch
@@ -31,10 +30,9 @@ public class ConnectorApplication : IExternalApplication
     {
         try
         {
-            app.Idling -= App_Idling;
+            app.ControlledApplication.ApplicationInitialized -= App_ApplicationInitialized;
             app.SelectionChanged -= App_SelectionChanged;
             app.ViewActivated -= App_ViewActivated;
-            app.ControlledApplication.ApplicationInitialized -= App_ApplicationInitialized;
             Python.Dispose();
         }
         catch
@@ -44,11 +42,6 @@ public class ConnectorApplication : IExternalApplication
     }
 
     private static void App_ApplicationInitialized(object sender, ApplicationInitializedEventArgs e)
-    {
-        var _ = 0;
-    }
-
-    public static void App_Idling(object sender, IdlingEventArgs e)
     {
         try
         {
@@ -65,15 +58,15 @@ public class ConnectorApplication : IExternalApplication
 
             using (Py.GIL())
             {
-                Python.SetupUIApp(uiapp);
-
                 // While developing:
                 dynamic sys = Py.Import("sys");
                 sys.path.append("C:\\Users\\hoyer\\source\\repos\\fireschnupfen\\PythonBridgeProject");
 
+                Python.SetupUIApp(uiapp);
+
                 dynamic remote_execution_bridge = Py.Import("remote_execution_bridge");
                 remote_execution_bridge.initialize_bridge_event();
-                remote_execution_bridge.start_background_server(host, port);
+                remote_execution_bridge.start_background_server(host: host, port: port);
             }
         }
         catch
@@ -83,13 +76,19 @@ public class ConnectorApplication : IExternalApplication
     }
 
     private static void App_ViewActivated(object sender, ViewActivatedEventArgs e)
-    {   
-        Python.SetupView(e.CurrentActiveView);
+    {
+        using (Py.GIL())
+        {
+            Python.SetupView(e.CurrentActiveView);
+        }
     }
 
     private static void App_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        Python.SetupSelection(e.GetDocument(), e.GetSelectedElements());
+        using (Py.GIL())
+        {
+            Python.SetupSelection(e.GetDocument(), e.GetSelectedElements());
+        }
     }
 
     private static int? ParsePort(string json, string key)
