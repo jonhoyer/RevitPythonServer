@@ -1,8 +1,13 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <!-- 1. Define available configurations (optional, but good practice to declare them) -->
   <PropertyGroup>
     <Configurations>2022;2024;2025;2026;</Configurations>
+  </PropertyGroup>
+
+  <!-- 2. Set default configuration if it is empty or unrecognized (e.g. Debug/Release) when opened in the editor -->
+  <PropertyGroup Condition=" '$(Configuration)' == '' Or ('$(Configuration)' != '2022' And '$(Configuration)' != '2024' And '$(Configuration)' != '2025' And '$(Configuration)' != '2026') ">
+    <Configuration>2026</Configuration>
   </PropertyGroup>
 
   <!-- 3. Configure properties based on Configuration name or explicit RevitVersion -->
@@ -25,7 +30,6 @@
     <DefineConstants>$(DefineConstants);REVIT2025</DefineConstants>
 	<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
-
 	
   <!-- Example for Revit 2026 which moved to .NET 8 -->
   <PropertyGroup Condition="$(Configuration.Contains('2026'))">
@@ -38,12 +42,15 @@
   <!-- Global Settings -->
   <PropertyGroup>
     <LangVersion>10</LangVersion>
+    <Nullable>enable</Nullable>
     <DebugSymbols>true</DebugSymbols>
     <DebugType>full</DebugType>
     <Version>1.0.0.1</Version>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <!-- Output path separation to avoid overwriting -->
     <OutputPath>bin\$(Configuration)\</OutputPath>
+    <ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>None</ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>
+    <NoWarn>$(NoWarn);MSB3052</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -116,13 +123,13 @@
     </PropertyGroup>
 
     <ItemGroup>
-      <DllsToCopy Include="$(TargetDir)*.dll" />
+      <FilesToCopy Include="$(TargetDir)*.dll;$(TargetDir)*.pdb" />
     </ItemGroup>
-    <Copy SourceFiles="@(DllsToCopy)" DestinationFolder="$(PluginFolder)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(FilesToCopy)" DestinationFolder="$(PluginFolder)" SkipUnchangedFiles="true" />
 
     <!-- Copy the config file alongside the DLL so the addin and scripts can find it -->
     <ItemGroup>
-      <ConfigToCopy Include="$(ProjectDir)pycharmconnector.json" Condition="Exists('$(ProjectDir)pycharmconnector.json')" />
+      <ConfigToCopy Include="$(ProjectDir)pythonconnector.json" Condition="Exists('$(ProjectDir)pythonconnector.json')" />
     </ItemGroup>
     <Copy SourceFiles="@(ConfigToCopy)" DestinationFolder="$(PluginFolder)" SkipUnchangedFiles="true" />
   </Target>
