@@ -1,4 +1,4 @@
-﻿using Autodesk.Revit.ApplicationServices;
+using Autodesk.Revit.ApplicationServices;
 using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Events;
@@ -21,7 +21,7 @@ public class ConnectorApplication : IExternalApplication
             return Result.Succeeded;
         }
         catch
-        { 
+        {
         }
         return Result.Failed;
     }
@@ -47,31 +47,53 @@ public class ConnectorApplication : IExternalApplication
         {
             var uiapp = new UIApplication(sender as Application);
 
-            var folder = Path.GetDirectoryName(typeof(ConnectorApplication).Assembly.Location) ?? AppDomain.CurrentDomain.BaseDirectory;
-            var path = Path.Combine(folder, "pythonconnector.json");
-            var text = File.ReadAllText(path);
-            var host = ParseString(text, "host");
-            var port = ParsePort(text, "port");
-            var pythonPath = ParseString(text, "pythonPath");
+            string? host;
+            int? port;
 
-            Python.Setup(new FileInfo(pythonPath));
+            try
+            {
+                var folder = Path.GetDirectoryName(typeof(ConnectorApplication).Assembly.Location) ?? AppDomain.CurrentDomain.BaseDirectory;
+                var path = Path.Combine(folder, "pythonconnector.json");
+                var text = File.ReadAllText(path);
+                var pythonPath = ParseString(text, "pythonPath");
+
+                host = ParseString(text, "host");
+                port = ParsePort(text, "port");
+
+                Python.Setup(new FileInfo(pythonPath));
+            }
+            catch
+            {
+                TaskDialog.Show("Error", "The pythonconnector.json file is missing or invalid.");
+                return;
+            }
 
             using (Py.GIL())
             {
-                // While developing:
-                dynamic sys = Py.Import("sys");
-                sys.path.append("C:\\Users\\hoyer\\source\\repos\\fireschnupfen\\PythonBridgeProject");
+                try
+                {
+                    // While developing:
+                    dynamic sys = Py.Import("sys");
+                    sys.path.append("C:\\Users\\hoyer\\source\\repos\\fireschnupfen\\revit-rpc");
+                    // While developing
 
-                Python.SetupUIApp(uiapp);
+                    Python.SetupUIApp(uiapp);
+                }
+                catch
+                {
+                    TaskDialog.Show("Error", "The revit-rpc package is not installed in the spcified python enviroment");
+                    return;
+                }
 
-                dynamic remote_execution_bridge = Py.Import("remote_execution_bridge");
-                remote_execution_bridge.initialize_bridge_event();
-                remote_execution_bridge.start_background_server(host: host, port: port);
+                dynamic revit_rpc = Py.Import("revit_rpc.server");
+                revit_rpc.initialize_bridge_event();
+                revit_rpc.start_background_server(host: host, port: port);
             }
         }
         catch
         {
             TaskDialog.Show("Error", "Failed to initialize Python Connector. Please check the configuration file and ensure that Python is properly set up.");
+            return;
         }
     }
 

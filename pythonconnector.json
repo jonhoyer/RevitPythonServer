@@ -1,5 +1,5 @@
 {
     "host": "127.0.0.1",
     "port": 9001,
-    "pythonPath": "C:\\Users\\hoyer\\source\\repos\\fireschnupfen\\PythonBridgeProject\\.venv\\Scripts\\python314.dll"
+    "pythonPath": "C:\\Users\\hoyer\\source\\repos\\fireschnupfen\\revit-rpc\\.venv\\Scripts\\python314.dll"
 }
