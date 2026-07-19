@@ -1,0 +1,44 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+
+namespace PyCharmConnector;
+
+public static class Logger
+{
+    private static readonly object Lock = new();
+    private static readonly string LogPath;
+
+    static Logger()
+    {
+        var folder = Path.GetDirectoryName(typeof(Logger).Assembly.Location)
+                     ?? AppDomain.CurrentDomain.BaseDirectory;
+        LogPath = Path.Combine(folder, "PyCharmConnector.log");
+    }
+
+    public static void Error(string message, Exception? ex = null) => Write("ERROR", message, ex);
+
+    public static void Warning(string message, Exception? ex = null) => Write("WARN", message, ex);
+
+    private static void Write(string level, string message, Exception? ex)
+    {
+        var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} [{level}] {message}";
+        if (ex != null)
+            line += Environment.NewLine + ex;
+
+        lock (Lock)
+        {
+            try
+            {
+                File.AppendAllText(LogPath, line + Environment.NewLine);
+            }
+            catch
+            {
+            }
+        }
+
+#if DEBUG
+        Debug.WriteLine(line);
+#endif
+    }
+}

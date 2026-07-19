@@ -20,8 +20,9 @@ public class ConnectorApplication : IExternalApplication
             app.ViewActivated += App_ViewActivated;
             return Result.Succeeded;
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.Error("Failed to register event handlers during startup.", ex);
         }
         return Result.Failed;
     }
@@ -35,8 +36,9 @@ public class ConnectorApplication : IExternalApplication
             app.ViewActivated -= App_ViewActivated;
             Python.Dispose();
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.Error("Error during shutdown.", ex);
         }
         return Result.Succeeded;
     }
@@ -62,8 +64,9 @@ public class ConnectorApplication : IExternalApplication
 
                 Python.Setup(new FileInfo(pythonPath));
             }
-            catch
+            catch (Exception ex)
             {
+                Logger.Error("Failed to load or parse pythonconnector.json.", ex);
                 TaskDialog.Show("Error", "The pythonconnector.json file is missing or invalid.");
                 return;
             }
@@ -79,8 +82,9 @@ public class ConnectorApplication : IExternalApplication
 
                     Python.SetupUIApp(uiapp);
                 }
-                catch
+                catch (Exception ex)
                 {
+                    Logger.Error("Failed to set up revit-rpc in the Python environment.", ex);
                     TaskDialog.Show("Error", "The revit-rpc package is not installed in the spcified python enviroment");
                     return;
                 }
@@ -90,8 +94,9 @@ public class ConnectorApplication : IExternalApplication
                 revit_rpc.start_background_server(host: host, port: port);
             }
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.Error("Failed to initialize Python Connector.", ex);
             TaskDialog.Show("Error", "Failed to initialize Python Connector. Please check the configuration file and ensure that Python is properly set up.");
             return;
         }
@@ -125,8 +130,9 @@ public class ConnectorApplication : IExternalApplication
                     if (port >= 1 && port <= 65535)
                         return port;
             }
-            catch
+            catch (Exception ex)
             {
+                Logger.Warning($"Failed to parse port for key '{key}'.", ex);
             }
         }
 
@@ -144,8 +150,9 @@ public class ConnectorApplication : IExternalApplication
                 if (m.Success)
                     return m.Groups[1].Value;
             }
-            catch
+            catch (Exception ex)
             {
+                Logger.Warning($"Failed to parse string for key '{key}'.", ex);
             }
         }
 

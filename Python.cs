@@ -39,8 +39,9 @@ public static class Python
             PythonEngine.EndAllowThreads(_threadPointer);
             PythonEngine.Shutdown();
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.Error("Error disposing Python engine.", ex);
         }
     }
 
