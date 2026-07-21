@@ -1,22 +1,18 @@
 # Revit Python Server
 
-![Revit API](https://img.shields.io/badge/Revit%20API-2022-blue.svg) ![Revit API](https://img.shields.io/badge/Revit%20API-2023-blue.svg) ![Revit API](https://img.shields.io/badge/Revit%20API-2024-blue.svg) ![Revit API](https://img.shields.io/badge/Revit%20API-2025-blue.svg) ![Revit API](https://img.shields.io/badge/Revit%20API-2026-blue.svg) ![Platform](https://img.shields.io/badge/platform-Windows-lightgray.svg) ![Python](https://img.shields.io/badge/python-3.9+-3776AB.svg?logo=python&logoColor=white)
+Revit API Revit API Revit API Revit API Revit API Platform Python
 
-![.NET](https://img.shields.io/badge/.NET-8.0-512BD4.svg) ![.NET Framework](https://img.shields.io/badge/.NET%20Framework-4.8-512BD4.svg)
+.NET .NET Framework
 
-[![GitHub release](https://img.shields.io/github/v/release/fireschnupfen/PyCharmConnector?label=Download)](https://github.com/fireschnupfen/PyCharmConnector/releases/latest)
+[GitHub release](https://github.com/fireschnupfen/PyCharmConnector/releases/latest)
 
-Revit Python Server connects Autodesk Revit to the outside world. Install this add-in once, and you can run Python code against your open Revit model from almost any remote Python process — a script in VS Code or Cursor, a Jupyter notebook, a PyCharm debug session, or any other client that speaks [revit-rpc](https://pypi.org/project/revit-rpc/).
-
-Instead of embedding your workflow inside Revit, you keep working in the Python environment and editor you already use. Revit stays in sync in the background: the active view, document, and selection are kept up to date so your remote code always sees the current session.
-
-Typical uses include interactive development, automation prototypes, and tooling that needs live access to Revit while you iterate in Python elsewhere.
+Revit Python Server is a Revit add-in that turns your open model into a live Python endpoint. It starts a [revit-rpc](https://pypi.org/project/revit-rpc/) server inside Revit and executes `@revit`-decorated function calls from the outside, always with a valid Revit API context. Use it for rapid development in your own editor, to connect external processes and programs to a running session, or as an entry point for coding agents that need to read and modify the model programmatically.
 
 ---
 
 ## Installation
 
-Download the latest **`RevitPythonServer.msi`** from [GitHub Releases](https://github.com/fireschnupfen/PyCharmConnector/releases/latest).
+Download the latest `RevitPythonServer.msi` from [GitHub Releases](https://github.com/fireschnupfen/PyCharmConnector/releases/latest).
 
 The installer detects which Revit versions are on your machine (2022, 2023, 2024, 2025, or 2026) and installs the add-in only for those versions. No administrator rights required.
 
@@ -60,27 +56,33 @@ After installation, edit `pythonserver.json` for each Revit version you use. The
 }
 ```
 
+
+
 ### `host` and `port`
 
 These settings define **where the RPC server inside Revit listens** for incoming connections. When Revit starts, the add-in starts a background server on this address and waits for commands sent from an external Python process running [revit-rpc](https://pypi.org/project/revit-rpc/).
 
-| Property | Description |
-|---|---|
-| `host` | Network address the server binds to |
-| `port` | TCP port the server listens on (1–65535) |
+
+| Property | Description                              |
+| -------- | ---------------------------------------- |
+| `host`   | Network address the server binds to      |
+| `port`   | TCP port the server listens on (1–65535) |
+
 
 The default values shown above are a good starting point:
 
-- **`127.0.0.1`** is the loopback address — also known as **localhost**. It means only processes on the same machine can connect to Revit. This is the typical setup when your Python script runs locally in VS Code, Cursor, PyCharm, or a terminal on the same PC.
-- **`9001`** is the TCP port the server listens on. Your remote Python client must connect to the same port.
+- `127.0.0.1` is the loopback address — also known as **localhost**. It means only processes on the same machine can connect to Revit. This is the typical setup when your Python script runs locally in VS Code, Cursor, PyCharm, or a terminal on the same PC.
+- `9001` is the TCP port the server listens on. Your remote Python client must connect to the same port.
 
 These defaults match what the standard `revit-rpc` package expects out of the box, so you usually do not need to change them unless you have a specific reason (for example, a port conflict or connecting from another machine on your network).
 
 ### `pythonPath`
 
-| Property | Description |
-|---|---|
+
+| Property     | Description                                                        |
+| ------------ | ------------------------------------------------------------------ |
 | `pythonPath` | Path to a Python base install, virtual environment, or runtime DLL |
+
 
 This tells the add-in which Python environment to load inside Revit. It must be the same environment where you installed `revit-rpc`.
 
@@ -122,11 +124,13 @@ Revit Python Server loads Python **inside Revit** via [pythonnet](https://python
 
 ### Requirements
 
-| | |
-|---|---|
-| **Python** | 3.9 or newer (64-bit) |
-| **OS** | Windows — Revit and pythonnet are Windows-only |
+
+|             |                                                 |
+| ----------- | ----------------------------------------------- |
+| **Python**  | 3.9 or newer (64-bit)                           |
+| **OS**      | Windows — Revit and pythonnet are Windows-only  |
 | **Package** | `revit-rpc` installed in the venv you configure |
+
 
 Use a dedicated virtual environment per project rather than your system Python. That keeps dependencies isolated and makes the path in `pythonserver.json` stable.
 
@@ -175,6 +179,8 @@ For full API details, examples, and pytest patterns, see the [revit-rpc reposito
 3. Your script runs in the **same venv** where `revit-rpc` is installed.
 4. `host` and `port` in `pythonserver.json` match the client (defaults: `127.0.0.1` and `9001`).
 
+
+
 ### Quick start
 
 ```python
@@ -212,21 +218,25 @@ print(f"Walls in model: {count_walls()}")
 
 **Important rules:**
 
-- **Import Revit modules inside the function**, not at the top of the file — `Autodesk.Revit.*` only exists in Revit's Python runtime.
+- **Import Revit modules inside the function**, not at the top of the file — `Autodesk.Revit.`* only exists in Revit's Python runtime.
 - **Prefer returning plain Python values** (strings, numbers, lists, dicts). Revit API objects that cannot be serialised are returned as lightweight **proxy** objects you can pass into later `@revit` calls.
-- **Wrap model changes in a `Transaction`** — see the example below.
+- **Wrap model changes in a** `Transaction` — see the example below.
+
+
 
 ### Revit context globals
 
 Inside `@revit` functions, Revit Python Server keeps these names up to date automatically:
 
-| Name | Description | Updates when |
-|---|---|---|
-| `__revit__` | `UIApplication` | Revit startup |
-| `view` | Active view | Active view changes |
-| `doc` | Active document | Active view changes |
-| `uidoc` | `UIDocument` for the active document | Active view changes |
-| `selection` | List of selected elements | Selection changes |
+
+| Name        | Description                          | Updates when        |
+| ----------- | ------------------------------------ | ------------------- |
+| `__revit__` | `UIApplication`                      | Revit startup       |
+| `view`      | Active view                          | Active view changes |
+| `doc`       | Active document                      | Active view changes |
+| `uidoc`     | `UIDocument` for the active document | Active view changes |
+| `selection` | List of selected elements            | Selection changes   |
+
 
 You can use the convenience globals (`doc`, `view`, `selection`) or go through `__revit__` directly — for example `__revit__.ActiveUIDocument.Document` is equivalent to `doc` while that view is active.
 
@@ -235,6 +245,8 @@ You can use the convenience globals (`doc`, `view`, `selection`) or go through `
 def list_selection_names():
     return [el.Name for el in selection]
 ```
+
+
 
 ### Modifying the model
 
