@@ -118,31 +118,144 @@ The resolver matches DLL names like `python39.dll`, `python311.dll`, and `python
 
 ## Python environment setup
 
-Create a virtual environment and install [revit-rpc](https://pypi.org/project/revit-rpc/):
+Revit Python Server loads Python **inside Revit** via [pythonnet](https://pythonnet.github.io/). Your external scripts use the same environment as a **client** via the [revit-rpc](https://github.com/fireschnupfen/revit-rpc) package. Both sides must use the **same virtual environment** — that is what `pythonPath` in `pythonserver.json` points to.
+
+### Requirements
+
+| | |
+|---|---|
+| **Python** | 3.9 or newer (64-bit) |
+| **OS** | Windows — Revit and pythonnet are Windows-only |
+| **Package** | `revit-rpc` installed in the venv you configure |
+
+Use a dedicated virtual environment per project rather than your system Python. That keeps dependencies isolated and makes the path in `pythonserver.json` stable.
+
+### Step-by-step
+
+**1. Install revit-rpc in you virtual enviroment**
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
 pip install revit-rpc
 ```
 
-Point `pythonPath` in `pythonserver.json` at `.venv`, then restart Revit.
+**2. Point Revit at the venv**
+
+Edit `pythonserver.json` and set `pythonPath` to the venv root or your default python installation (use double backslashes on Windows):
+
+```json
+"pythonPath": "C:\\Users\\you\\my-revit-project\\.venv"
+```
+
+**3. Select the same interpreter in your editor**
+
+In VS Code, Cursor, or PyCharm, set the Python interpreter to `.venv\Scripts\python.exe`. Your IDE, terminal, and Revit will then all use the same packages.
+
+**4. Start Revit**
+
+Revit reads `pythonserver.json` at startup. After changing `pythonPath` start Revit, or close and reopen it.
+
+### Verify the setup
+
+1. Open Revit with a project loaded — if `revit-rpc` is missing from the configured venv, Revit shows an error dialog on startup.
+2. From the activated venv, run a small script (see [Using revit-rpc](#using-revit-rpc) below).
+3. If the connection fails, check that `host`/`port` in `pythonserver.json` match the client defaults (`127.0.0.1:9001`) and that no firewall is blocking localhost traffic.
 
 ---
 
-## What gets exposed to Python
+## Using revit-rpc
 
-The add-in keeps these names available inside the `revit_rpc` module:
+[revit-rpc](https://github.com/fireschnupfen/revit-rpc) is the client library that talks to the RPC server started by this add-in. You write ordinary Python functions, decorate them with `@revit`, and call them from your IDE or terminal — execution happens on Revit's main thread, and the return value is sent back to your process.
 
-| Name | Updates when |
-|---|---|
-| `__revit__` | Once, at Revit startup (`UIApplication`) |
-| `view` | Active view changes |
-| `doc` | Active view changes |
-| `uidoc` | Active view changes |
-| `selection` | Selection changes |
+For full API details, examples, and pytest patterns, see the [revit-rpc repository](https://github.com/fireschnupfen/revit-rpc).
 
-Your external Python client connects to the RPC server on the configured `host` and `port`.
+### Before you run anything
+
+1. Revit is open with a document loaded.
+2. Revit Python Server is installed and `pythonserver.json` is configured.
+3. Your script runs in the **same venv** where `revit-rpc` is installed.
+4. `host` and `port` in `pythonserver.json` match the client (defaults: `127.0.0.1` and `9001`).
+
+### Quick start
+
+```python
+from revit_rpc import revit
+
+@revit
+def get_document_title():
+    return doc.Title
+
+print(get_document_title())
+```
+
+Save as `hello_revit.py`, activate your venv, and run:
+
+```powershell
+python hello_revit.py
+```
+
+The `@revit` decorator serialises the function call, sends it over a local socket to Revit, runs it on Revit's main thread, and returns the result. From your script's perspective it looks like a normal function call.
+
+### The `@revit` decorator
+
+Any function marked with `@revit` runs inside Revit. The function body has full access to the Revit API.
+
+```python
+from revit_rpc import revit
+
+@revit
+def count_walls():
+    from Autodesk.Revit.DB import FilteredElementCollector, Wall
+    return FilteredElementCollector(doc).OfClass(Wall).GetElementCount()
+
+print(f"Walls in model: {count_walls()}")
+```
+
+**Important rules:**
+
+- **Import Revit modules inside the function**, not at the top of the file — `Autodesk.Revit.*` only exists in Revit's Python runtime.
+- **Prefer returning plain Python values** (strings, numbers, lists, dicts). Revit API objects that cannot be serialised are returned as lightweight **proxy** objects you can pass into later `@revit` calls.
+- **Wrap model changes in a `Transaction`** — see the example below.
+
+### Revit context globals
+
+Inside `@revit` functions, Revit Python Server keeps these names up to date automatically:
+
+| Name | Description | Updates when |
+|---|---|---|
+| `__revit__` | `UIApplication` | Revit startup |
+| `view` | Active view | Active view changes |
+| `doc` | Active document | Active view changes |
+| `uidoc` | `UIDocument` for the active document | Active view changes |
+| `selection` | List of selected elements | Selection changes |
+
+You can use the convenience globals (`doc`, `view`, `selection`) or go through `__revit__` directly — for example `__revit__.ActiveUIDocument.Document` is equivalent to `doc` while that view is active.
+
+```python
+@revit
+def list_selection_names():
+    return [el.Name for el in selection]
+```
+
+### Modifying the model
+
+Operations that change the Revit model must run inside a `Transaction`:
+
+```python
+from revit_rpc import revit
+
+@revit
+def set_wall_comment(wall_proxy, comment_text):
+    from Autodesk.Revit.DB import Transaction, BuiltInParameter
+
+    t = Transaction(doc, "Set Wall Comment")
+    t.Start()
+    wall_proxy.get_Parameter(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS).Set(comment_text)
+    t.Commit()
+
+    return wall_proxy.get_Parameter(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS).AsString()
+```
+
+For more examples view the [revit-rpc](https://github.com/fireschnupfen/revit-rpc) github repo.
 
 ---
 
