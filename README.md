@@ -1,14 +1,10 @@
 # Revit Python Server
 
-Revit API Revit API Revit API Revit API Revit API Platform Python
-
-.NET .NET Framework
-
-[GitHub release](https://github.com/fireschnupfen/PyCharmConnector/releases/latest)
-
 Revit Python Server is a Revit add-in that turns your open model into a live Python endpoint. It starts a [revit-rpc](https://pypi.org/project/revit-rpc/) server inside Revit and executes `@revit`-decorated function calls from the outside, always with a valid Revit API context. Use it for rapid development in your own editor, to connect external processes and programs to a running session, or as an entry point for coding agents that need to read and modify the model programmatically.
 
 ---
+
+
 
 ## Installation
 
@@ -39,6 +35,8 @@ msiexec /x RevitPythonServer.msi
 ```
 
 ---
+
+
 
 ## Configuration
 
@@ -118,6 +116,8 @@ The resolver matches DLL names like `python39.dll`, `python311.dll`, and `python
 
 ---
 
+
+
 ## Python environment setup
 
 Revit Python Server loads Python **inside Revit** via [pythonnet](https://pythonnet.github.io/). Your external scripts use the same environment as a **client** via the [revit-rpc](https://github.com/fireschnupfen/revit-rpc) package. Both sides must use the **same virtual environment** — that is what `pythonPath` in `pythonserver.json` points to.
@@ -165,6 +165,8 @@ Revit reads `pythonserver.json` at startup. After changing `pythonPath` start Re
 3. If the connection fails, check that `host`/`port` in `pythonserver.json` match the client defaults (`127.0.0.1:9001`) and that no firewall is blocking localhost traffic.
 
 ---
+
+
 
 ## Using revit-rpc
 
@@ -270,6 +272,8 @@ def set_wall_comment(wall_proxy, comment_text):
 For more examples view the [revit-rpc](https://github.com/fireschnupfen/revit-rpc) github repo.
 
 ---
+
+
 
 ## License
 
