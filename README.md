@@ -59,33 +59,85 @@ On success, build output is copied to:
 
 ---
 
-## Installation
+## Installation (MSI)
 
-### Automatic (via build)
+The recommended way to install is via the Windows Installer (`.msi`) package — one installer per Revit version.
 
-The build copies the DLL, PDB, `pythonserver.json`, and `RevitPythonServer.addin` into the add-in folder above.
+### End users
 
-Revit only loads `.addin` manifests from the version root, not from subfolders. Ensure the manifest ends up here:
+1. Download the MSI for your Revit version from [GitHub Releases](https://github.com/fireschnupfen/PyCharmConnector/releases) (e.g. `RevitPythonServer-2026.msi`)
+2. **Close Revit**
+3. Double-click the MSI and follow the wizard
+4. Edit the config file after install:
+
+```
+%APPDATA%\Autodesk\Revit\Addins\{version}\RevitPythonServer\pythonserver.json
+```
+
+5. Install `revit-rpc` in your Python environment: `pip install revit-rpc`
+6. Restart Revit
+
+The MSI installs per-user (no administrator rights required) to:
 
 ```
 %APPDATA%\Autodesk\Revit\Addins\{version}\RevitPythonServer.addin
+%APPDATA%\Autodesk\Revit\Addins\{version}\RevitPythonServer\
 ```
 
-with the assembly path pointing at the subfolder:
+`pythonserver.json` is only created on first install — upgrades preserve your existing config.
 
-```xml
-<Assembly>RevitPythonServer\RevitPythonServer.dll</Assembly>
+### Uninstall
+
+Use **Settings → Apps → Installed apps** and remove **Revit Python Server {version}**, or run:
+
+```powershell
+msiexec /x RevitPythonServer-2026.msi
 ```
 
-If the manifest was copied into the subfolder by the build, move it one level up manually.
+---
 
-### Manual
+## Building the MSI
 
-1. Copy the build output from `bin\{version}\` to `%APPDATA%\Autodesk\Revit\Addins\{version}\RevitPythonServer\`
-2. Place `RevitPythonServer.addin` in `%APPDATA%\Autodesk\Revit\Addins\{version}\`
-3. Copy and edit `pythonserver.json` into the `RevitPythonServer\` folder alongside the DLL
+Requires [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) and the matching Revit version installed (needed to compile against the Revit API). WiX is pulled automatically as a NuGet package — no separate WiX install required.
 
-Restart Revit. The add-in loads automatically on startup.
+Build one version:
+
+```powershell
+dotnet build installer/RevitPythonServer.Installer.wixproj -c 2026
+```
+
+Output:
+
+```
+installer/bin/x64/2026/RevitPythonServer-2026.msi
+```
+
+Build all supported versions and copy to `installer/dist/`:
+
+```powershell
+.\installer\build-msi.ps1
+```
+
+Upload the `.msi` files from `installer/dist/` as GitHub release assets so users can download them.
+
+---
+
+## Development build (without MSI)
+
+For local development you can still build and deploy directly:
+
+```powershell
+dotnet build RevitPythonServer.csproj -c 2026
+```
+
+**Close Revit before building.** The post-build step copies output into the Revit add-ins folder and will fail if Revit has the DLL locked.
+
+On success, files are copied to:
+
+```
+%APPDATA%\Autodesk\Revit\Addins\{version}\RevitPythonServer\
+%APPDATA%\Autodesk\Revit\Addins\{version}\RevitPythonServer.addin
+```
 
 ---
 
@@ -199,7 +251,7 @@ Check this file first when startup fails.
 | "pythonserver.json is missing or invalid" | Config not next to the DLL, or JSON syntax error |
 | "revit-rpc package is not installed" | `pip install revit-rpc` in the configured environment |
 | Python path error on startup | `pythonPath` does not exist, or no DLL / `pyvenv.cfg` found |
-| Add-in not loading | `.addin` manifest not in the Revit `{version}` add-ins root |
+| Add-in not loading | `.addin` manifest missing from `%APPDATA%\Autodesk\Revit\Addins\{version}\` |
 
 ---
 
@@ -207,13 +259,17 @@ Check this file first when startup fails.
 
 ```
 RevitPythonServer/
-├── ExternalApplication.cs   # Revit entry point, event handlers, config loading
-├── Python.cs                # pythonnet setup and Revit context injection
-├── PythonPathResolver.cs    # Resolves pythonPath to DLL + PYTHONHOME
-├── Logger.cs                # File-based error logging
-├── pythonserver.json        # Local config template (copied on build)
-├── RevitPythonServer.addin  # Revit manifest
-└── RevitPythonServer.csproj # Multi-version Revit build targets
+├── ExternalApplication.cs          # Revit entry point, event handlers, config loading
+├── Python.cs                       # pythonnet setup and Revit context injection
+├── PythonPathResolver.cs           # Resolves pythonPath to DLL + PYTHONHOME
+├── Logger.cs                       # File-based error logging
+├── pythonserver.json               # Local config template
+├── RevitPythonServer.addin         # Revit manifest
+├── RevitPythonServer.csproj        # Multi-version Revit build targets
+└── installer/
+    ├── Package.wxs                 # WiX installer definition
+    ├── RevitPythonServer.Installer.wixproj
+    └── build-msi.ps1               # Builds all MSI packages into installer/dist/
 ```
 
 ---

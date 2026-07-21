@@ -82,13 +82,6 @@
     <Reference Include="WindowsBase" />
   </ItemGroup>
 
-  <!-- Standard References -->
-  <ItemGroup>
-    <None Update="PyCharmConnector.addin">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-  </ItemGroup>
-
   <ItemGroup>
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <PackageReference Include="pythonnet" Version="3.1.0" />
@@ -96,9 +89,10 @@
   </ItemGroup>
   
   <!-- Copy targets remains similar -->
-  <Target Name="CopyToRevitAddins" AfterTargets="Build">
+  <Target Name="CopyToRevitAddins" AfterTargets="Build" Condition="'$(SkipRevitAddinsCopy)' != 'true'">
     <PropertyGroup>
-      <PluginFolder>$(APPDATA)\Autodesk\Revit\Addins\$(RevitVersion)\RevitPythonServer</PluginFolder>
+      <AddinsRoot>$(APPDATA)\Autodesk\Revit\Addins\$(RevitVersion)</AddinsRoot>
+      <PluginFolder>$(AddinsRoot)\RevitPythonServer</PluginFolder>
     </PropertyGroup>
 
     <ItemGroup>
@@ -106,15 +100,15 @@
     </ItemGroup>
     <Copy SourceFiles="@(FilesToCopy)" DestinationFolder="$(PluginFolder)" SkipUnchangedFiles="true" />
 
-    <ItemGroup>
-      <ConfigToCopy Include="$(ProjectDir)RevitPythonServer.addin" Condition="Exists('$(ProjectDir)RevitPythonServer.addin')" />
-    </ItemGroup>
-    <Copy SourceFiles="@(ConfigToCopy)" DestinationFolder="$(PluginFolder)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(ProjectDir)RevitPythonServer.addin"
+          DestinationFiles="$(AddinsRoot)\RevitPythonServer.addin"
+          SkipUnchangedFiles="true"
+          Condition="Exists('$(ProjectDir)RevitPythonServer.addin')" />
 
-    <ItemGroup>
-      <ConfigToCopy Include="$(ProjectDir)pythonserver.json" Condition="Exists('$(ProjectDir)pythonserver.json')" />
-    </ItemGroup>
-    <Copy SourceFiles="@(ConfigToCopy)" DestinationFolder="$(PluginFolder)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(ProjectDir)pythonserver.json"
+          DestinationFiles="$(PluginFolder)\pythonserver.json"
+          SkipUnchangedFiles="true"
+          Condition="Exists('$(ProjectDir)pythonserver.json')" />
   </Target>
 
 </Project>

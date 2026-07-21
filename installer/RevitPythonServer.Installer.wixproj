@@ -1,0 +1,39 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+
+  <PropertyGroup>
+    <OutputName>RevitPythonServer-$(Configuration)</OutputName>
+    <OutputType>Package</OutputType>
+    <Configurations>2022;2024;2025;2026</Configurations>
+    <Platform>x64</Platform>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(Configuration)' == '' Or ('$(Configuration)' != '2022' And '$(Configuration)' != '2024' And '$(Configuration)' != '2025' And '$(Configuration)' != '2026') ">
+    <Configuration>2026</Configuration>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == '2022'">
+    <UpgradeCode>7C4E9A21-5B3F-4D18-9E02-2022AB010022</UpgradeCode>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == '2024'">
+    <UpgradeCode>7C4E9A21-5B3F-4D18-9E02-2024AB010024</UpgradeCode>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == '2025'">
+    <UpgradeCode>7C4E9A21-5B3F-4D18-9E02-2025AB010025</UpgradeCode>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == '2026'">
+    <UpgradeCode>7C4E9A21-5B3F-4D18-9E02-2026AB010026</UpgradeCode>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <DefineConstants>RevitVersion=$(Configuration);UpgradeCode=$(UpgradeCode);InstallerVersion=1.0.0.1</DefineConstants>
+    <SuppressIces>ICE38;ICE64</SuppressIces>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RevitPythonServer.csproj">
+      <Properties>Configuration=$(Configuration);SkipRevitAddinsCopy=true</Properties>
+      <Private>false</Private>
+    </ProjectReference>
+  </ItemGroup>
+
+</Project>
