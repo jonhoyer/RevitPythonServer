@@ -4,8 +4,8 @@
     Builds the Revit Python Server MSI installer.
 
 .DESCRIPTION
-    Builds the add-in for each supported Revit version and packages them into
-    a single MSI that installs only for Revit versions detected on the target machine.
+    Builds the add-in for each supported Revit version using NuGet Revit API
+    packages (no local Revit installation required), then packages the MSI.
 
 .EXAMPLE
     .\build-msi.ps1
@@ -38,20 +38,15 @@ function Build-AddIn([string] $Version) {
 }
 
 if (Get-Process -Name "Revit" -ErrorAction SilentlyContinue) {
-    Write-Warning "Revit is running. Close it before building if compilation fails."
+    Write-Warning "Revit is running. Close it before building if the post-build copy step fails."
 }
 
 New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null
 
 foreach ($version in $SupportedVersions) {
-    if (Test-AddInBuildOutput $version) { continue }
-
-    $revitExe = Join-Path ${env:ProgramFiles} "Autodesk\Revit $version\Revit.exe"
-    if (-not (Test-Path $revitExe)) {
-        throw "Revit $version is required to build the MSI but was not found at $revitExe"
+    if (-not (Test-AddInBuildOutput $version)) {
+        Build-AddIn $version
     }
-
-    Build-AddIn $version
 }
 
 $missing = @($SupportedVersions | Where-Object { -not (Test-AddInBuildOutput $_) })

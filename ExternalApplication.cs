@@ -16,7 +16,9 @@ public class ExternalApplication : IExternalApplication
         try
         {
             app.ControlledApplication.ApplicationInitialized += App_ApplicationInitialized;
+#if REVIT2023 || REVIT2024 || REVIT2025 || REVIT2026
             app.SelectionChanged += App_SelectionChanged;
+#endif
             app.ViewActivated += App_ViewActivated;
             return Result.Succeeded;
         }
@@ -32,7 +34,9 @@ public class ExternalApplication : IExternalApplication
         try
         {
             app.ControlledApplication.ApplicationInitialized -= App_ApplicationInitialized;
+#if REVIT2023 || REVIT2024 || REVIT2025 || REVIT2026
             app.SelectionChanged -= App_SelectionChanged;
+#endif
             app.ViewActivated -= App_ViewActivated;
             Python.Dispose();
         }
@@ -107,6 +111,7 @@ public class ExternalApplication : IExternalApplication
         }
     }
 
+#if REVIT2023 || REVIT2024 || REVIT2025 || REVIT2026
     private static void App_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         using (Py.GIL())
@@ -114,6 +119,7 @@ public class ExternalApplication : IExternalApplication
             Python.SetupSelection(e.GetDocument(), e.GetSelectedElements());
         }
     }
+#endif
 
     private static int? ParsePort(string json, string key)
     {

@@ -16,13 +16,15 @@ When Revit starts, the add-in:
 
 | Component | Details |
 |---|---|
-| **Autodesk Revit** | 2022, 2023, 2024, 2025, or 2026 |
-| **.NET SDK** | [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) for Revit 2025/2026 |
-| **.NET Framework 4.8 Developer Pack** | Required additionally for Revit 2022/2023/2024 builds |
+| **Autodesk Revit** | 2022, 2023, 2024, 2025, or 2026 (to run the add-in) |
+| **.NET SDK** | [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) — builds all targets without Revit installed |
+| **.NET Framework 4.8 Developer Pack** | Required to compile the net48 targets (2022–2024) |
 | **Python** | Any supported version with a `pythonNN.dll` / `pythonNNN.dll` runtime |
 | **revit-rpc** | Installed in the Python environment pointed to by `pythonPath` |
 
-Revit must be installed at the default location:
+Revit API references come from [Nice3point Revit API NuGet packages](https://github.com/Nice3point/RevitApi), so you do **not** need Revit installed to build the MSI or compile any configuration.
+
+End users must have Revit installed at the default location:
 
 ```
 C:\Program Files\Autodesk\Revit {version}\
@@ -101,7 +103,7 @@ msiexec /x RevitPythonServer.msi
 
 ## Building the MSI
 
-Requires [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) and **all** supported Revit versions (2022–2026) installed on the build machine, needed to compile each target. WiX is pulled automatically as a NuGet package — no separate WiX install required.
+Requires [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) and the [.NET Framework 4.8 Developer Pack](https://dotnet.microsoft.com/download/dotnet-framework/net48). Revit does **not** need to be installed — API references are restored from NuGet. WiX is pulled automatically as a NuGet package.
 
 ```powershell
 .\installer\build-msi.ps1

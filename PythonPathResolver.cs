@@ -111,7 +111,7 @@ public static class PythonPathResolver
             if (separatorIndex < 0)
                 continue;
 
-            var home = trimmed[(separatorIndex + 1)..].Trim();
+            var home = trimmed.Substring(separatorIndex + 1).Trim();
             if (string.IsNullOrWhiteSpace(home))
                 break;
 
