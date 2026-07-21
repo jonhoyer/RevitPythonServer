@@ -5,20 +5,17 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 
-namespace PyCharmConnector;
+namespace RevitPythonServer;
 
 public static class Python
 {
     private static IntPtr _threadPointer;
 
-    public static void Setup(FileInfo python)
+    public static void Setup(PythonEnvironment environment)
     {
-        var venvPath = python.Directory.Parent.FullName;
-        var pythonDll = python.FullName;
+        Runtime.PythonDLL = environment.PythonDll;
 
-        Runtime.PythonDLL = pythonDll;
-
-        Environment.SetEnvironmentVariable("PYTHONHOME", venvPath);
+        Environment.SetEnvironmentVariable("PYTHONHOME", environment.PythonHome);
         Environment.SetEnvironmentVariable("PYTHONPATH", null);
 
         PythonEngine.Initialize();
@@ -27,7 +24,7 @@ public static class Python
         using (Py.GIL())
         {
             dynamic site = Py.Import("site");
-            string sitePackages = Path.Combine(venvPath, "Lib", "site-packages");
+            string sitePackages = Path.Combine(environment.PythonHome, "Lib", "site-packages");
             site.addsitedir(sitePackages);
         }
     }

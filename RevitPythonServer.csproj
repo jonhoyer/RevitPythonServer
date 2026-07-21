@@ -17,6 +17,12 @@
     <DefineConstants>$(DefineConstants);REVIT2022</DefineConstants>
   </PropertyGroup>
 
+  <PropertyGroup Condition="$(Configuration.Contains('2023'))">
+    <RevitVersion>2023</RevitVersion>
+    <TargetFramework>net48</TargetFramework>
+    <DefineConstants>$(DefineConstants);REVIT2023</DefineConstants>
+  </PropertyGroup>
+
   <PropertyGroup Condition="$(Configuration.Contains('2024'))">
     <RevitVersion>2024</RevitVersion>
     <TargetFramework>net48</TargetFramework>
@@ -53,26 +59,6 @@
     <NoWarn>$(NoWarn);MSB3052</NoWarn>
   </PropertyGroup>
 
-  <ItemGroup>
-    <Compile Remove="Resources\**" />
-    <EmbeddedResource Remove="Resources\**" />
-    <None Remove="Resources\**" />
-  </ItemGroup>
-  
-  <ItemGroup>
-    <Compile Remove="Commands\CreateStubsCommand.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Remove="Commands\Resources\console_16.png" />
-    <None Remove="Commands\Resources\console_32.png" />
-    <None Remove="Commands\Resources\pycharm_16.png" />
-    <None Remove="Commands\Resources\pycharm_32.png" />
-    <None Remove="Commands\Resources\stubs_16.png" />
-    <None Remove="Commands\Resources\stubs_32.png" />
-    <Compile Remove="Engine.cs" />
-  </ItemGroup>
-
   <!-- 4. Dynamic References based on $(RevitVersion) -->
   <ItemGroup>
     <Reference Include="Microsoft.CSharp">
@@ -97,16 +83,10 @@
   </ItemGroup>
 
   <!-- Standard References -->
-
   <ItemGroup>
     <None Update="PyCharmConnector.addin">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Remove="pycharm-16.png" />
-    <None Remove="pycharm-32.png" />
   </ItemGroup>
 
   <ItemGroup>
@@ -118,8 +98,7 @@
   <!-- Copy targets remains similar -->
   <Target Name="CopyToRevitAddins" AfterTargets="Build">
     <PropertyGroup>
-      <PluginFolder>$(APPDATA)\Autodesk\Revit\Addins\$(RevitVersion)\RevitPycharm</PluginFolder>
-      <ScriptsFolder>$(PluginFolder)Scripts\</ScriptsFolder>
+      <PluginFolder>$(APPDATA)\Autodesk\Revit\Addins\$(RevitVersion)\RevitPythonServer</PluginFolder>
     </PropertyGroup>
 
     <ItemGroup>
@@ -127,9 +106,13 @@
     </ItemGroup>
     <Copy SourceFiles="@(FilesToCopy)" DestinationFolder="$(PluginFolder)" SkipUnchangedFiles="true" />
 
-    <!-- Copy the config file alongside the DLL so the addin and scripts can find it -->
     <ItemGroup>
-      <ConfigToCopy Include="$(ProjectDir)pythonconnector.json" Condition="Exists('$(ProjectDir)pythonconnector.json')" />
+      <ConfigToCopy Include="$(ProjectDir)RevitPythonServer.addin" Condition="Exists('$(ProjectDir)RevitPythonServer.addin')" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ConfigToCopy)" DestinationFolder="$(PluginFolder)" SkipUnchangedFiles="true" />
+
+    <ItemGroup>
+      <ConfigToCopy Include="$(ProjectDir)pythonserver.json" Condition="Exists('$(ProjectDir)pythonserver.json')" />
     </ItemGroup>
     <Copy SourceFiles="@(ConfigToCopy)" DestinationFolder="$(PluginFolder)" SkipUnchangedFiles="true" />
   </Target>

@@ -2,7 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 
-namespace PyCharmConnector;
+namespace RevitPythonServer;
 
 public static class Logger
 {

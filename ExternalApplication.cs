@@ -7,9 +7,9 @@ using System;
 using System.IO;
 using System.Text.RegularExpressions;
 
-namespace PyCharmConnector;
+namespace RevitPythonServer;
 
-public class ConnectorApplication : IExternalApplication
+public class ExternalApplication : IExternalApplication
 {
     public Result OnStartup(UIControlledApplication app)
     {
@@ -54,20 +54,22 @@ public class ConnectorApplication : IExternalApplication
 
             try
             {
-                var folder = Path.GetDirectoryName(typeof(ConnectorApplication).Assembly.Location) ?? AppDomain.CurrentDomain.BaseDirectory;
-                var path = Path.Combine(folder, "pythonconnector.json");
+                var folder = Path.GetDirectoryName(typeof(ExternalApplication).Assembly.Location) ?? AppDomain.CurrentDomain.BaseDirectory;
+                var path = Path.Combine(folder, "pythonserver.json");
                 var text = File.ReadAllText(path);
                 var pythonPath = ParseString(text, "pythonPath");
+                if (string.IsNullOrWhiteSpace(pythonPath))
+                    throw new InvalidOperationException("pythonPath is missing or empty in pythonserver.json.");
 
                 host = ParseString(text, "host");
                 port = ParsePort(text, "port");
 
-                Python.Setup(new FileInfo(pythonPath));
+                Python.Setup(PythonPathResolver.Resolve(pythonPath));
             }
             catch (Exception ex)
             {
-                Logger.Error("Failed to load or parse pythonconnector.json.", ex);
-                TaskDialog.Show("Error", "The pythonconnector.json file is missing or invalid.");
+                Logger.Error("Failed to load or parse pythonserver.json.", ex);
+                TaskDialog.Show("Error", "The pythonserver.json file is missing or invalid.");
                 return;
             }
 
@@ -75,11 +77,6 @@ public class ConnectorApplication : IExternalApplication
             {
                 try
                 {
-                    // While developing:
-                    dynamic sys = Py.Import("sys");
-                    sys.path.append("C:\\Users\\hoyer\\source\\repos\\fireschnupfen\\revit-rpc");
-                    // While developing
-
                     Python.SetupUIApp(uiapp);
                 }
                 catch (Exception ex)
