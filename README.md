@@ -16,9 +16,9 @@ When Revit starts, the add-in:
 
 | Component | Details |
 |---|---|
-| **Autodesk Revit** | 2022, 2024, 2025, or 2026 (match your build configuration) |
+| **Autodesk Revit** | 2022, 2023, 2024, 2025, or 2026 |
 | **.NET SDK** | [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) for Revit 2025/2026 |
-| **.NET Framework 4.8 Developer Pack** | Required additionally for Revit 2022/2024 builds |
+| **.NET Framework 4.8 Developer Pack** | Required additionally for Revit 2022/2023/2024 builds |
 | **Python** | Any supported version with a `pythonNN.dll` / `pythonNNN.dll` runtime |
 | **revit-rpc** | Installed in the Python environment pointed to by `pythonPath` |
 
@@ -39,6 +39,7 @@ Pick the configuration that matches your installed Revit version:
 | Configuration | Revit | Target framework |
 |---|---|---|
 | `2022` | Revit 2022 | .NET Framework 4.8 |
+| `2023` | Revit 2023 | .NET Framework 4.8 |
 | `2024` | Revit 2024 | .NET Framework 4.8 |
 | `2025` | Revit 2025 | .NET 8 |
 | `2026` | Revit 2026 | .NET 8 |
@@ -61,14 +62,14 @@ On success, build output is copied to:
 
 ## Installation (MSI)
 
-The recommended way to install is via the Windows Installer (`.msi`) package — one installer per Revit version.
+The installer detects which Revit versions are installed on the machine (by looking in `Program Files\Autodesk\`) and only installs the add-in for those versions.
 
 ### End users
 
-1. Download the MSI for your Revit version from [GitHub Releases](https://github.com/fireschnupfen/PyCharmConnector/releases) (e.g. `RevitPythonServer-2026.msi`)
+1. Download `RevitPythonServer.msi` from [GitHub Releases](https://github.com/fireschnupfen/PyCharmConnector/releases)
 2. **Close Revit**
 3. Double-click the MSI and follow the wizard
-4. Edit the config file after install:
+4. Edit the config file(s) after install:
 
 ```
 %APPDATA%\Autodesk\Revit\Addins\{version}\RevitPythonServer\pythonserver.json
@@ -84,41 +85,35 @@ The MSI installs per-user (no administrator rights required) to:
 %APPDATA%\Autodesk\Revit\Addins\{version}\RevitPythonServer\
 ```
 
+Supported Revit versions: **2022, 2023, 2024, 2025, 2026**.
+
 `pythonserver.json` is only created on first install — upgrades preserve your existing config.
 
 ### Uninstall
 
-Use **Settings → Apps → Installed apps** and remove **Revit Python Server {version}**, or run:
+Use **Settings → Apps → Installed apps** and remove **Revit Python Server**, or run:
 
 ```powershell
-msiexec /x RevitPythonServer-2026.msi
+msiexec /x RevitPythonServer.msi
 ```
 
 ---
 
 ## Building the MSI
 
-Requires [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) and the matching Revit version installed (needed to compile against the Revit API). WiX is pulled automatically as a NuGet package — no separate WiX install required.
-
-Build one version:
-
-```powershell
-dotnet build installer/RevitPythonServer.Installer.wixproj -c 2026
-```
-
-Output:
-
-```
-installer/bin/x64/2026/RevitPythonServer-2026.msi
-```
-
-Build all supported versions and copy to `installer/dist/`:
+Requires [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) and **all** supported Revit versions (2022–2026) installed on the build machine, needed to compile each target. WiX is pulled automatically as a NuGet package — no separate WiX install required.
 
 ```powershell
 .\installer\build-msi.ps1
 ```
 
-Upload the `.msi` files from `installer/dist/` as GitHub release assets so users can download them.
+Output:
+
+```
+installer/dist/RevitPythonServer.msi
+```
+
+Upload `RevitPythonServer.msi` as a GitHub release asset so users can download it.
 
 ---
 
@@ -229,7 +224,7 @@ Your external Python client connects to the RPC server started by `revit_rpc.ser
 2. Run **Attach to Revit (.NET 8 / CoreCLR)** from the debug panel (`.vscode/launch.json`)
 3. Pick the `Revit.exe` process
 
-For Revit 2022/2024 (.NET Framework), use a `clr` attach configuration instead.
+For Revit 2022–2024 (.NET Framework), use a `clr` attach configuration instead.
 
 ### Logs
 
@@ -267,9 +262,11 @@ RevitPythonServer/
 ├── RevitPythonServer.addin         # Revit manifest
 ├── RevitPythonServer.csproj        # Multi-version Revit build targets
 └── installer/
-    ├── Package.wxs                 # WiX installer definition
+    ├── Package.wxs                      # WiX installer definition
+    ├── RevitVersionFragment.wxi         # Revit detection + layout
+    ├── generate-binary-components.ps1   # Generates conditional binary components
     ├── RevitPythonServer.Installer.wixproj
-    └── build-msi.ps1               # Builds all MSI packages into installer/dist/
+    └── build-msi.ps1                    # Builds RevitPythonServer.msi into installer/dist/
 ```
 
 ---

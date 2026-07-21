@@ -2,11 +2,11 @@
 
   <!-- 1. Define available configurations (optional, but good practice to declare them) -->
   <PropertyGroup>
-    <Configurations>2022;2024;2025;2026;</Configurations>
+    <Configurations>2022;2023;2024;2025;2026;</Configurations>
   </PropertyGroup>
 
   <!-- 2. Set default configuration if it is empty or unrecognized (e.g. Debug/Release) when opened in the editor -->
-  <PropertyGroup Condition=" '$(Configuration)' == '' Or ('$(Configuration)' != '2022' And '$(Configuration)' != '2024' And '$(Configuration)' != '2025' And '$(Configuration)' != '2026') ">
+  <PropertyGroup Condition=" '$(Configuration)' == '' Or ('$(Configuration)' != '2022' And '$(Configuration)' != '2023' And '$(Configuration)' != '2024' And '$(Configuration)' != '2025' And '$(Configuration)' != '2026') ">
     <Configuration>2026</Configuration>
   </PropertyGroup>
 

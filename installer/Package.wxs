@@ -2,11 +2,13 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
 
   <Package
-    Name="Revit Python Server $(var.RevitVersion)"
+    Name="Revit Python Server"
     Manufacturer="Jonas Hoyer"
     Version="$(var.InstallerVersion)"
     UpgradeCode="$(var.UpgradeCode)"
     Scope="perUser">
+
+    <SummaryInformation Description="Installs Revit Python Server for all supported Revit versions found on this computer." />
 
     <MajorUpgrade
       AllowSameVersionUpgrades="yes"
@@ -14,46 +16,11 @@
 
     <MediaTemplate EmbedCab="yes" />
 
-    <StandardDirectory Id="AppDataFolder">
-      <Directory Id="AutodeskDir" Name="Autodesk">
-        <Directory Id="RevitDir" Name="Revit">
-          <Directory Id="AddinsDir" Name="Addins">
-            <Directory Id="RevitVersionDir" Name="$(var.RevitVersion)">
-              <Directory Id="PluginFolder" Name="RevitPythonServer" />
-            </Directory>
-          </Directory>
-        </Directory>
-      </Directory>
-    </StandardDirectory>
+    <Launch
+      Condition="REVIT2022INSTALLED OR REVIT2023INSTALLED OR REVIT2024INSTALLED OR REVIT2025INSTALLED OR REVIT2026INSTALLED"
+      Message="No supported Revit installation (2022, 2023, 2024, 2025, or 2026) was found on this computer." />
 
-    <DirectoryRef Id="RevitVersionDir">
-      <Component Id="AddinManifestComponent" Guid="*">
-        <File
-          Source="$(var.RevitPythonServer.ProjectDir)RevitPythonServer.addin"
-          Name="RevitPythonServer.addin"
-          KeyPath="yes" />
-      </Component>
-    </DirectoryRef>
-
-    <DirectoryRef Id="PluginFolder">
-      <Component Id="PythonServerConfigComponent" Guid="*" Condition="NOT Installed">
-        <File
-          Source="$(var.RevitPythonServer.ProjectDir)pythonserver.json"
-          Name="pythonserver.json"
-          KeyPath="yes" />
-      </Component>
-    </DirectoryRef>
-
-    <ComponentGroup Id="BinaryComponents" Directory="PluginFolder">
-      <Files Include="!(bindpath.RevitPythonServer)\*.dll" />
-      <Files Include="!(bindpath.RevitPythonServer)\*.pdb" />
-    </ComponentGroup>
-
-    <Feature Id="MainFeature" Title="Revit Python Server" Level="1">
-      <ComponentRef Id="AddinManifestComponent" />
-      <ComponentRef Id="PythonServerConfigComponent" />
-      <ComponentGroupRef Id="BinaryComponents" />
-    </Feature>
+    <?include RevitVersionFragment.wxi ?>
 
   </Package>
 
