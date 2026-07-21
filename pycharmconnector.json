@@ -1,7 +1,0 @@
-{
-    "host": "127.0.0.1",
-    "debugPort": 9001,
-    "executePort": 9002,
-    "testPort": 9003,
-    "assemblyPath": "C:\\Users\\hoyer\\AppData\\Roaming\\Autodesk\\Revit\\Addins\\2024\\RevitAutomationTables"
-}

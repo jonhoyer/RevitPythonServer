@@ -1,0 +1,34 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+
+  <PropertyGroup>
+    <OutputName>RevitPythonServer</OutputName>
+    <OutputType>Package</OutputType>
+    <Configuration>Release</Configuration>
+    <Platform>x64</Platform>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <RepoRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\'))</RepoRoot>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <DefineConstants>
+      InstallerVersion=1.0.0.1;
+      UpgradeCode=7C4E9A21-5B3F-4D18-9E02-0000AB010099;
+      RepoRoot=$(RepoRoot);
+      Bin2022=$(RepoRoot)bin\2022\;
+      Bin2023=$(RepoRoot)bin\2023\;
+      Bin2024=$(RepoRoot)bin\2024\;
+      Bin2025=$(RepoRoot)bin\2025\;
+      Bin2026=$(RepoRoot)bin\2026\
+    </DefineConstants>
+    <SuppressIces>ICE38;ICE64</SuppressIces>
+  </PropertyGroup>
+
+  <Target Name="GenerateBinaryComponents" BeforeTargets="BeforeCompile">
+    <Exec WorkingDirectory="$(MSBuildThisFileDirectory)" Command="powershell -NoProfile -ExecutionPolicy Bypass -File generate-binary-components.ps1 -RepoRoot .. -OutputPath GeneratedBinaries.wxi" />
+  </Target>
+
+  <ItemGroup>
+    <Compile Include="Package.wxs" />
+  </ItemGroup>
+
+</Project>

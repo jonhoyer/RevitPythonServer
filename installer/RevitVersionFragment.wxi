@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Include xmlns="http://wixtoolset.org/schemas/v4/wxs">
+
+  <!-- Detect installed Revit versions -->
+  <Property Id="REVIT2022INSTALLED">
+    <DirectorySearch Id="SearchRevit2022" Path="[ProgramFiles64Folder]Autodesk\Revit 2022\" Depth="0" />
+  </Property>
+  <Property Id="REVIT2023INSTALLED">
+    <DirectorySearch Id="SearchRevit2023" Path="[ProgramFiles64Folder]Autodesk\Revit 2023\" Depth="0" />
+  </Property>
+  <Property Id="REVIT2024INSTALLED">
+    <DirectorySearch Id="SearchRevit2024" Path="[ProgramFiles64Folder]Autodesk\Revit 2024\" Depth="0" />
+  </Property>
+  <Property Id="REVIT2025INSTALLED">
+    <DirectorySearch Id="SearchRevit2025" Path="[ProgramFiles64Folder]Autodesk\Revit 2025\" Depth="0" />
+  </Property>
+  <Property Id="REVIT2026INSTALLED">
+    <DirectorySearch Id="SearchRevit2026" Path="[ProgramFiles64Folder]Autodesk\Revit 2026\" Depth="0" />
+  </Property>
+
+  <StandardDirectory Id="AppDataFolder">
+    <Directory Id="AutodeskDir" Name="Autodesk">
+      <Directory Id="RevitDir" Name="Revit">
+        <Directory Id="AddinsDir" Name="Addins">
+
+          <Directory Id="Revit2022VersionDir" Name="2022">
+            <Directory Id="Revit2022PluginFolder" Name="RevitPythonServer" />
+          </Directory>
+
+          <Directory Id="Revit2023VersionDir" Name="2023">
+            <Directory Id="Revit2023PluginFolder" Name="RevitPythonServer" />
+          </Directory>
+
+          <Directory Id="Revit2024VersionDir" Name="2024">
+            <Directory Id="Revit2024PluginFolder" Name="RevitPythonServer" />
+          </Directory>
+
+          <Directory Id="Revit2025VersionDir" Name="2025">
+            <Directory Id="Revit2025PluginFolder" Name="RevitPythonServer" />
+          </Directory>
+
+          <Directory Id="Revit2026VersionDir" Name="2026">
+            <Directory Id="Revit2026PluginFolder" Name="RevitPythonServer" />
+          </Directory>
+
+        </Directory>
+      </Directory>
+    </Directory>
+  </StandardDirectory>
+
+  <?include GeneratedBinaries.wxi ?>
+
+  <!-- Revit 2022 -->
+  <DirectoryRef Id="Revit2022VersionDir">
+    <Component Id="Revit2022AddinManifest" Guid="*" Condition="REVIT2022INSTALLED">
+      <File Source="$(var.RepoRoot)RevitPythonServer.addin" Name="RevitPythonServer.addin" KeyPath="yes" />
+    </Component>
+  </DirectoryRef>
+  <DirectoryRef Id="Revit2022PluginFolder">
+    <Component Id="Revit2022Config" Guid="*" Condition="REVIT2022INSTALLED AND NOT Installed">
+      <File Source="$(var.RepoRoot)pythonserver.json" Name="pythonserver.json" KeyPath="yes" />
+    </Component>
+  </DirectoryRef>
+  <Feature Id="Revit2022Feature" Title="Revit 2022" Level="1" Description="Install add-in for Revit 2022.">
+    <ComponentRef Id="Revit2022AddinManifest" />
+    <ComponentRef Id="Revit2022Config" />
+    <ComponentGroupRef Id="Revit2022Binaries" />
+  </Feature>
+
+  <!-- Revit 2023 -->
+  <DirectoryRef Id="Revit2023VersionDir">
+    <Component Id="Revit2023AddinManifest" Guid="*" Condition="REVIT2023INSTALLED">
+      <File Source="$(var.RepoRoot)RevitPythonServer.addin" Name="RevitPythonServer.addin" KeyPath="yes" />
+    </Component>
+  </DirectoryRef>
+  <DirectoryRef Id="Revit2023PluginFolder">
+    <Component Id="Revit2023Config" Guid="*" Condition="REVIT2023INSTALLED AND NOT Installed">
+      <File Source="$(var.RepoRoot)pythonserver.json" Name="pythonserver.json" KeyPath="yes" />
+    </Component>
+  </DirectoryRef>
+  <Feature Id="Revit2023Feature" Title="Revit 2023" Level="1" Description="Install add-in for Revit 2023.">
+    <ComponentRef Id="Revit2023AddinManifest" />
+    <ComponentRef Id="Revit2023Config" />
+    <ComponentGroupRef Id="Revit2023Binaries" />
+  </Feature>
+
+  <!-- Revit 2024 -->
+  <DirectoryRef Id="Revit2024VersionDir">
+    <Component Id="Revit2024AddinManifest" Guid="*" Condition="REVIT2024INSTALLED">
+      <File Source="$(var.RepoRoot)RevitPythonServer.addin" Name="RevitPythonServer.addin" KeyPath="yes" />
+    </Component>
+  </DirectoryRef>
+  <DirectoryRef Id="Revit2024PluginFolder">
+    <Component Id="Revit2024Config" Guid="*" Condition="REVIT2024INSTALLED AND NOT Installed">
+      <File Source="$(var.RepoRoot)pythonserver.json" Name="pythonserver.json" KeyPath="yes" />
+    </Component>
+  </DirectoryRef>
+  <Feature Id="Revit2024Feature" Title="Revit 2024" Level="1" Description="Install add-in for Revit 2024.">
+    <ComponentRef Id="Revit2024AddinManifest" />
+    <ComponentRef Id="Revit2024Config" />
+    <ComponentGroupRef Id="Revit2024Binaries" />
+  </Feature>
+
+  <!-- Revit 2025 -->
+  <DirectoryRef Id="Revit2025VersionDir">
+    <Component Id="Revit2025AddinManifest" Guid="*" Condition="REVIT2025INSTALLED">
+      <File Source="$(var.RepoRoot)RevitPythonServer.addin" Name="RevitPythonServer.addin" KeyPath="yes" />
+    </Component>
+  </DirectoryRef>
+  <DirectoryRef Id="Revit2025PluginFolder">
+    <Component Id="Revit2025Config" Guid="*" Condition="REVIT2025INSTALLED AND NOT Installed">
+      <File Source="$(var.RepoRoot)pythonserver.json" Name="pythonserver.json" KeyPath="yes" />
+    </Component>
+  </DirectoryRef>
+  <Feature Id="Revit2025Feature" Title="Revit 2025" Level="1" Description="Install add-in for Revit 2025.">
+    <ComponentRef Id="Revit2025AddinManifest" />
+    <ComponentRef Id="Revit2025Config" />
+    <ComponentGroupRef Id="Revit2025Binaries" />
+  </Feature>
+
+  <!-- Revit 2026 -->
+  <DirectoryRef Id="Revit2026VersionDir">
+    <Component Id="Revit2026AddinManifest" Guid="*" Condition="REVIT2026INSTALLED">
+      <File Source="$(var.RepoRoot)RevitPythonServer.addin" Name="RevitPythonServer.addin" KeyPath="yes" />
+    </Component>
+  </DirectoryRef>
+  <DirectoryRef Id="Revit2026PluginFolder">
+    <Component Id="Revit2026Config" Guid="*" Condition="REVIT2026INSTALLED AND NOT Installed">
+      <File Source="$(var.RepoRoot)pythonserver.json" Name="pythonserver.json" KeyPath="yes" />
+    </Component>
+  </DirectoryRef>
+  <Feature Id="Revit2026Feature" Title="Revit 2026" Level="1" Description="Install add-in for Revit 2026.">
+    <ComponentRef Id="Revit2026AddinManifest" />
+    <ComponentRef Id="Revit2026Config" />
+    <ComponentGroupRef Id="Revit2026Binaries" />
+  </Feature>
+
+</Include>
