@@ -41,26 +41,4 @@ public static class Python
             Logger.Error("Error disposing Python engine.", ex);
         }
     }
-
-    public static void SetupUIApp(UIApplication app)
-    {
-        dynamic module = Py.Import("revit_rpc");
-        module.__builtins__.__setitem__("__revit__", app);
-    }
-
-    public static void SetupView(View activeView)
-    {
-        dynamic module = Py.Import("revit_rpc");
-        module.__builtins__.__setitem__("view", activeView);
-        module.__builtins__.__setitem__("doc", activeView?.Document);
-        module.__builtins__.__setitem__("uidoc", new UIDocument(activeView?.Document));
-    }
-
-    public static void SetupSelection(Document doc, ISet<ElementId> selectedIds)
-    {
-        dynamic module = Py.Import("revit_rpc");
-        module.__builtins__.__setitem__("selection", new PyList());
-        foreach (var id in selectedIds)
-            module.__builtins__["selection"].append(doc.GetElement(id));
-    }
 }

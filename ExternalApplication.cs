@@ -16,10 +16,6 @@ public class ExternalApplication : IExternalApplication
         try
         {
             app.ControlledApplication.ApplicationInitialized += App_ApplicationInitialized;
-#if REVIT2023 || REVIT2024 || REVIT2025 || REVIT2026
-            app.SelectionChanged += App_SelectionChanged;
-#endif
-            app.ViewActivated += App_ViewActivated;
             return Result.Succeeded;
         }
         catch (Exception ex)
@@ -34,10 +30,6 @@ public class ExternalApplication : IExternalApplication
         try
         {
             app.ControlledApplication.ApplicationInitialized -= App_ApplicationInitialized;
-#if REVIT2023 || REVIT2024 || REVIT2025 || REVIT2026
-            app.SelectionChanged -= App_SelectionChanged;
-#endif
-            app.ViewActivated -= App_ViewActivated;
             Python.Dispose();
         }
         catch (Exception ex)
@@ -79,19 +71,7 @@ public class ExternalApplication : IExternalApplication
 
             using (Py.GIL())
             {
-                try
-                {
-                    Python.SetupUIApp(uiapp);
-                }
-                catch (Exception ex)
-                {
-                    Logger.Error("Failed to set up revit-rpc in the Python environment.", ex);
-                    TaskDialog.Show("Error", "The revit-rpc package is not installed in the spcified python enviroment");
-                    return;
-                }
-
-                dynamic revit_rpc = Py.Import("revit_rpc.server");
-                revit_rpc.initialize_bridge_event();
+                dynamic revit_rpc = Py.Import("revit_rpc");
                 revit_rpc.start_background_server(host: host, port: port);
             }
         }
@@ -102,24 +82,6 @@ public class ExternalApplication : IExternalApplication
             return;
         }
     }
-
-    private static void App_ViewActivated(object sender, ViewActivatedEventArgs e)
-    {
-        using (Py.GIL())
-        {
-            Python.SetupView(e.CurrentActiveView);
-        }
-    }
-
-#if REVIT2023 || REVIT2024 || REVIT2025 || REVIT2026
-    private static void App_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        using (Py.GIL())
-        {
-            Python.SetupSelection(e.GetDocument(), e.GetSelectedElements());
-        }
-    }
-#endif
 
     private static int? ParsePort(string json, string key)
     {
