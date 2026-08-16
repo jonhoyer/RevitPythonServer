@@ -72,7 +72,7 @@ public class ExternalApplication : IExternalApplication
             using (Py.GIL())
             {
                 dynamic revit_rpc = Py.Import("revit_rpc");
-                revit_rpc.start_background_server(host: host, port: port);
+                revit_rpc.start_background_server(uiapp, host: host, port: port);
             }
         }
         catch (Exception ex)
