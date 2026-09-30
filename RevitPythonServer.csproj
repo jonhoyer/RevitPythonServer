@@ -1,11 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <Configurations>2022;2023;2024;2025;2026;</Configurations>
+    <!-- Add Debug/Release to Configurations for VS Code / IDE design-time build compatibility -->
+    <Configurations>Debug;Release;2022;2023;2024;2025;2026;</Configurations>
+    <!-- Fallbacks in case IDE evaluates without a specific configuration -->
+    <TargetFramework Condition="'$(TargetFramework)' == ''">net8.0-windows</TargetFramework>
+    <RevitVersion Condition="'$(RevitVersion)' == ''">2026</RevitVersion>
   </PropertyGroup>
 
-  <PropertyGroup Condition=" '$(Configuration)' == '' Or ('$(Configuration)' != '2022' And '$(Configuration)' != '2023' And '$(Configuration)' != '2024' And '$(Configuration)' != '2025' And '$(Configuration)' != '2026') ">
-    <Configuration>2026</Configuration>
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug' Or '$(Configuration)' == 'Release'">
+    <RevitVersion>2026</RevitVersion>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <DefineConstants>$(DefineConstants);REVIT2026</DefineConstants>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 
   <PropertyGroup Condition="$(Configuration.Contains('2022'))">
@@ -50,6 +57,8 @@
     <OutputPath>bin\$(Configuration)\</OutputPath>
     <ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>None</ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>
     <NoWarn>$(NoWarn);MSB3052</NoWarn>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
 
   <ItemGroup>
@@ -58,7 +67,7 @@
     <PackageReference Include="Nice3point.Revit.Api.AdWindows" Version="$(RevitVersion).*" />
   </ItemGroup>
 
-  <ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
     <Reference Include="Microsoft.CSharp" />
     <Reference Include="PresentationCore" />
     <Reference Include="System.Windows.Controls.Ribbon" />

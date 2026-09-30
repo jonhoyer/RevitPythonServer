@@ -39,7 +39,7 @@ public class ExternalApplication : IExternalApplication
         return Result.Succeeded;
     }
 
-    private static void App_ApplicationInitialized(object sender, ApplicationInitializedEventArgs e)
+    private static void App_ApplicationInitialized(object? sender, ApplicationInitializedEventArgs e)
     {
         try
         {
@@ -60,7 +60,9 @@ public class ExternalApplication : IExternalApplication
                 host = ParseString(text, "host");
                 port = ParsePort(text, "port");
 
-                Python.Setup(PythonPathResolver.Resolve(pythonPath));
+                var resolvedPythonPath = PythonPathResolver.Resolve(pythonPath);
+                Logger.Info($"Starting RevitPythonServer using Python from: {resolvedPythonPath}");
+                Python.Setup(resolvedPythonPath);
             }
             catch (Exception ex)
             {

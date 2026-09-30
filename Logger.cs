@@ -16,6 +16,8 @@ public static class Logger
         LogPath = Path.Combine(folder, "PyCharmConnector.log");
     }
 
+    public static void Info(string message) => Write("INFO", message, null);
+
     public static void Error(string message, Exception? ex = null) => Write("ERROR", message, ex);
 
     public static void Warning(string message, Exception? ex = null) => Write("WARN", message, ex);
