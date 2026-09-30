@@ -81,6 +81,12 @@
     <PackageReference Include="System.Reflection.Metadata" Version="10.0.2" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="icons\**\*.*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
   <Target Name="CopyToRevitAddins" AfterTargets="Build" Condition="'$(SkipRevitAddinsCopy)' != 'true'">
     <PropertyGroup>
       <AddinsRoot>$(APPDATA)\Autodesk\Revit\Addins\$(RevitVersion)</AddinsRoot>
@@ -101,6 +107,14 @@
 
     <Copy SourceFiles="$(ProjectDir)pythonserver.json"
           DestinationFiles="$(PluginFolder)\pythonserver.json"
+          SkipUnchangedFiles="true" />
+          
+    <ItemGroup>
+      <IconFilesToCopy Include="$(ProjectDir)icons\**\*.*" />
+    </ItemGroup>
+
+    <Copy SourceFiles="@(IconFilesToCopy)"
+          DestinationFolder="$(PluginFolder)\icons\%(RecursiveDir)"
           SkipUnchangedFiles="true" />
 
   </Target>
