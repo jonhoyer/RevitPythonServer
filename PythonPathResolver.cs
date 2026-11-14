@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -7,18 +8,15 @@ namespace RevitPythonServer;
 
 public sealed class PythonEnvironment
 {
-    public PythonEnvironment(string pythonDll, string pythonHome, bool isVirtualEnvironment)
+    public PythonEnvironment(string pythonDll, string pythonHome)
     {
         PythonDll = pythonDll;
         PythonHome = pythonHome;
-        IsVirtualEnvironment = isVirtualEnvironment;
     }
 
     public string PythonDll { get; }
 
     public string PythonHome { get; }
-
-    public bool IsVirtualEnvironment { get; }
 }
 
 public static class PythonPathResolver
@@ -27,105 +25,37 @@ public static class PythonPathResolver
         @"^python\d{2,3}\.dll$",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    public static PythonEnvironment Resolve(string path)
+    public static PythonEnvironment Resolve()
     {
-        if (string.IsNullOrWhiteSpace(path))
-            throw new ArgumentException("pythonPath must not be empty.", nameof(path));
-
-        var normalizedPath = Path.GetFullPath(path.Trim());
-
-        if (File.Exists(normalizedPath))
+        var startInfo = new ProcessStartInfo
         {
-            if (PythonDllPattern.IsMatch(Path.GetFileName(normalizedPath)))
-                return CreateFromDll(normalizedPath);
+            FileName = "python",
+            Arguments = "-c \"import sys; print(sys.base_prefix)\"",
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            CreateNoWindow = true,
+        };
 
-            throw new InvalidOperationException(
-                $"The file at '{normalizedPath}' is not a Python runtime DLL (expected pythonNN.dll or pythonNNN.dll).");
-        }
+        using var process = Process.Start(startInfo)
+            ?? throw new InvalidOperationException("Failed to start 'python' process.");
 
-        if (!Directory.Exists(normalizedPath))
-            throw new DirectoryNotFoundException($"Python path does not exist: '{normalizedPath}'.");
+        var output = process.StandardOutput.ReadToEnd().Trim();
+        var error = process.StandardError.ReadToEnd().Trim();
+        process.WaitForExit();
 
-        var pythonDll = FindPythonDll(normalizedPath);
-        if (pythonDll != null)
-            return CreateFromDll(pythonDll);
-
-        var venvConfigPath = Path.Combine(normalizedPath, "pyvenv.cfg");
-        if (!File.Exists(venvConfigPath))
+        if (process.ExitCode != 0 || string.IsNullOrWhiteSpace(output) || !Directory.Exists(output))
         {
             throw new InvalidOperationException(
-                $"No pythonNN.dll or pythonNNN.dll found in '{normalizedPath}' and no pyvenv.cfg present.");
+                $"Failed to resolve Python installation via 'python' (exit {process.ExitCode}): {error}");
         }
 
-        var baseHome = ParseVenvHome(venvConfigPath);
-        pythonDll = FindPythonDll(baseHome)
+        var pythonDll = Directory
+            .EnumerateFiles(output)
+            .FirstOrDefault(file => PythonDllPattern.IsMatch(Path.GetFileName(file)))
             ?? throw new InvalidOperationException(
-                $"Found pyvenv.cfg in '{normalizedPath}', but no pythonNN.dll or pythonNNN.dll in base home '{baseHome}'.");
+                $"No pythonNN.dll or pythonNNN.dll found in '{output}'.");
 
-        return new PythonEnvironment(pythonDll, normalizedPath, isVirtualEnvironment: true);
-    }
-
-    private static PythonEnvironment CreateFromDll(string pythonDll)
-    {
-        var dllDirectory = Path.GetDirectoryName(pythonDll)
-            ?? throw new InvalidOperationException($"Could not determine directory for '{pythonDll}'.");
-
-        var venvRoot = FindVirtualEnvironmentRoot(dllDirectory);
-        if (venvRoot != null)
-            return new PythonEnvironment(pythonDll, venvRoot, isVirtualEnvironment: true);
-
-        return new PythonEnvironment(pythonDll, dllDirectory, isVirtualEnvironment: false);
-    }
-
-    private static string? FindVirtualEnvironmentRoot(string directory)
-    {
-        if (File.Exists(Path.Combine(directory, "pyvenv.cfg")))
-            return directory;
-
-        var parent = Directory.GetParent(directory)?.FullName;
-        if (parent != null && File.Exists(Path.Combine(parent, "pyvenv.cfg")))
-            return parent;
-
-        return null;
-    }
-
-    private static string? FindPythonDll(string directory)
-    {
-        if (!Directory.Exists(directory))
-            return null;
-
-        return Directory
-            .EnumerateFiles(directory)
-            .FirstOrDefault(file => PythonDllPattern.IsMatch(Path.GetFileName(file)));
-    }
-
-    private static string ParseVenvHome(string venvConfigPath)
-    {
-        foreach (var line in File.ReadLines(venvConfigPath))
-        {
-            var trimmed = line.Trim();
-            if (!trimmed.StartsWith("home", StringComparison.OrdinalIgnoreCase))
-                continue;
-
-            var separatorIndex = trimmed.IndexOf('=');
-            if (separatorIndex < 0)
-                continue;
-
-            var home = trimmed.Substring(separatorIndex + 1).Trim();
-            if (string.IsNullOrWhiteSpace(home))
-                break;
-
-            home = Path.GetFullPath(home);
-            if (!Directory.Exists(home))
-            {
-                throw new InvalidOperationException(
-                    $"pyvenv.cfg references home '{home}', but that directory does not exist.");
-            }
-
-            return home;
-        }
-
-        throw new InvalidOperationException(
-            $"pyvenv.cfg at '{venvConfigPath}' does not contain a valid 'home = ...' entry.");
+        return new PythonEnvironment(pythonDll, output);
     }
 }

@@ -5,7 +5,6 @@ using Autodesk.Revit.UI.Events;
 using Python.Runtime;
 using System;
 using System.IO;
-using System.Text.RegularExpressions;
 
 namespace RevitPythonServer;
 
@@ -98,86 +97,23 @@ public class ExternalApplication : IExternalApplication
         {
             var uiapp = new UIApplication(sender as Application);
 
-            string? host;
-            int? port;
-
-            try
-            {
-                var folder = Path.GetDirectoryName(typeof(ExternalApplication).Assembly.Location) ?? AppDomain.CurrentDomain.BaseDirectory;
-                var path = Path.Combine(folder, "pythonserver.json");
-                var text = File.ReadAllText(path);
-                var pythonPath = ParseString(text, "pythonPath");
-                if (string.IsNullOrWhiteSpace(pythonPath))
-                    throw new InvalidOperationException("pythonPath is missing or empty in pythonserver.json.");
-
-                host = ParseString(text, "host");
-                port = ParsePort(text, "port");
-
-                var resolvedPythonPath = PythonPathResolver.Resolve(pythonPath);
-                Logger.Info($"Starting RevitPythonServer using Python from: {resolvedPythonPath}");
-                Python.Setup(resolvedPythonPath);
-            }
-            catch (Exception ex)
-            {
-                Logger.Error("Failed to load or parse pythonserver.json.", ex);
-                TaskDialog.Show("Error", "The pythonserver.json file is missing or invalid.");
-                return;
-            }
+            var resolvedPython = PythonPathResolver.Resolve();
+            Logger.Info($"Starting RevitPythonServer using Python at '{resolvedPython.PythonHome}' ({resolvedPython.PythonDll}).");
+            Python.Setup(resolvedPython);
 
             using (Py.GIL())
             {
                 dynamic revit_rpc = Py.Import("revit_rpc");
                 Func<bool> safeguardChecker = IsSafeguardEnabled;
-                revit_rpc.start_background_server(uiapp, host: host, port: port, safeguard_checker: safeguardChecker);
+                revit_rpc.start_background_server(uiapp, safeguard_checker: safeguardChecker);
             }
         }
         catch (Exception ex)
         {
             Logger.Error("Failed to initialize Python Connector.", ex);
-            TaskDialog.Show("Error", "Failed to initialize Python Connector. Please check the configuration file and ensure that Python is properly set up.");
+            TaskDialog.Show("Error", "Failed to initialize Python Connector. Please ensure Python and revit_rpc are properly set up.");
             return;
         }
-    }
-
-    private static int? ParsePort(string json, string key)
-    {
-        if (!string.IsNullOrEmpty(json))
-        {
-            try
-            {
-                var pattern = $"\"{Regex.Escape(key)}\"\\s*:\\s*(\\d+)";
-                var m = Regex.Match(json, pattern, RegexOptions.IgnoreCase);
-                if (m.Success && int.TryParse(m.Groups[1].Value, out var port))
-                    if (port >= 1 && port <= 65535)
-                        return port;
-            }
-            catch (Exception ex)
-            {
-                Logger.Warning($"Failed to parse port for key '{key}'.", ex);
-            }
-        }
-
-        return null;
-    }
-
-    private static string? ParseString(string json, string key)
-    {
-        if (!string.IsNullOrEmpty(json))
-        {
-            try
-            {
-                var pattern = $"\"{Regex.Escape(key)}\"\\s*:\\s*\"([^\"]*)\"";
-                var m = Regex.Match(json, pattern, RegexOptions.IgnoreCase);
-                if (m.Success)
-                    return m.Groups[1].Value;
-            }
-            catch (Exception ex)
-            {
-                Logger.Warning($"Failed to parse string for key '{key}'.", ex);
-            }
-        }
-
-        return null;
     }
 }
 

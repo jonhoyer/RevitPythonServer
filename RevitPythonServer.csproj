@@ -104,10 +104,6 @@
     <Copy SourceFiles="$(ProjectDir)RevitPythonServer.addin"
           DestinationFiles="$(AddinsRoot)\RevitPythonServer.addin"
           SkipUnchangedFiles="true" />
-
-    <Copy SourceFiles="$(ProjectDir)pythonserver.json"
-          DestinationFiles="$(PluginFolder)\pythonserver.json"
-          SkipUnchangedFiles="true" />
           
     <ItemGroup>
       <IconFilesToCopy Include="$(ProjectDir)icons\**\*.*" />
