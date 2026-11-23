@@ -43,6 +43,9 @@ if (Get-Process -Name "Revit" -ErrorAction SilentlyContinue) {
 
 New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null
 
+Write-Step "Preparing bundled Python environment..."
+& (Join-Path $InstallerDir "prepare-python.ps1")
+
 foreach ($version in $SupportedVersions) {
     if (-not (Test-AddInBuildOutput $version)) {
         Build-AddIn $version

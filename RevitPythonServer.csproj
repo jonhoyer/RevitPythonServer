@@ -87,6 +87,14 @@
     </Content>
   </ItemGroup>
 
+  <Target Name="PrepareBundledPython" BeforeTargets="CopyToRevitAddins" Condition="'$(SkipRevitAddinsCopy)' != 'true' And '$(SkipPreparePython)' != 'true' And !Exists('$(ProjectDir)python\python313.dll')">
+    <Exec WorkingDirectory="$(ProjectDir)installer" Command="powershell -NoProfile -ExecutionPolicy Bypass -File prepare-python.ps1" />
+  </Target>
+
+  <Target Name="PrepareBundledPython" BeforeTargets="CopyToRevitAddins" Condition="'$(SkipRevitAddinsCopy)' != 'true' And '$(SkipPreparePython)' != 'true' And !Exists('$(ProjectDir)python\python313.dll')">
+    <Exec WorkingDirectory="$(ProjectDir)installer" Command="powershell -NoProfile -ExecutionPolicy Bypass -File prepare-python.ps1" />
+  </Target>
+
   <Target Name="CopyToRevitAddins" AfterTargets="Build" Condition="'$(SkipRevitAddinsCopy)' != 'true'">
     <PropertyGroup>
       <AddinsRoot>$(APPDATA)\Autodesk\Revit\Addins\$(RevitVersion)</AddinsRoot>
@@ -112,6 +120,15 @@
     <Copy SourceFiles="@(IconFilesToCopy)"
           DestinationFolder="$(PluginFolder)\icons\%(RecursiveDir)"
           SkipUnchangedFiles="true" />
+
+    <ItemGroup Condition="Exists('$(ProjectDir)python')">
+      <PythonFilesToCopy Include="$(ProjectDir)python\**\*.*" />
+    </ItemGroup>
+
+    <Copy SourceFiles="@(PythonFilesToCopy)"
+          DestinationFolder="$(PluginFolder)\python\%(RecursiveDir)"
+          SkipUnchangedFiles="true"
+          Condition="Exists('$(ProjectDir)python')" />
 
   </Target>
 </Project>

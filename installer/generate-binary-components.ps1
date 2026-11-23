@@ -11,6 +11,18 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 $RepoRoot = (Resolve-Path $RepoRoot).Path
+$PythonRoot = Join-Path $RepoRoot "python"
+$IconsRoot = Join-Path $RepoRoot "icons"
+
+if (-not (Test-Path $PythonRoot)) {
+    throw "Missing bundled Python directory: $PythonRoot. Run prepare-python.ps1 first."
+}
+
+$pythonFiles = @(Get-ChildItem -Path $PythonRoot -File -Recurse | Where-Object { $_.FullName -notmatch '__pycache__' })
+$iconFiles = @()
+if (Test-Path $IconsRoot) {
+    $iconFiles = @(Get-ChildItem -Path $IconsRoot -File -Recurse)
+}
 
 $versions = @("2022", "2023", "2024", "2025", "2026")
 $lines = @(
@@ -31,13 +43,40 @@ foreach ($version in $versions) {
 
     $lines += "  <ComponentGroup Id=""Revit${version}Binaries"">"
 
+    $idx = 0
     foreach ($file in $files) {
-        $safeName = ($file.Name -replace '[^a-zA-Z0-9_]', '_')
-        $componentId = "Revit${version}_${safeName}"
-        $source = $file.FullName.Replace('\', '\\')
+        $idx++
+        $componentId = "Revit${version}_Bin_${idx}"
+        $source = $file.FullName
 
         $lines += "    <Component Id=""$componentId"" Directory=""Revit${version}PluginFolder"" Guid=""*"" Condition=""REVIT${version}INSTALLED"">"
-        $lines += "      <File Source=""$source"" KeyPath=""yes"" />"
+        $lines += "      <File Id=""${componentId}_File"" Source=""$source"" KeyPath=""yes"" />"
+        $lines += "    </Component>"
+    }
+
+    $iconIdx = 0
+    foreach ($file in $iconFiles) {
+        $iconIdx++
+        $componentId = "Revit${version}_Icon_${iconIdx}"
+        $relDir = [System.IO.Path]::GetDirectoryName($file.FullName.Substring($IconsRoot.Length).TrimStart('\', '/'))
+        $subDir = if ([string]::IsNullOrEmpty($relDir)) { "icons" } else { "icons\$relDir" }
+        $source = $file.FullName
+
+        $lines += "    <Component Id=""$componentId"" Directory=""Revit${version}PluginFolder"" Subdirectory=""$subDir"" Guid=""*"" Condition=""REVIT${version}INSTALLED"">"
+        $lines += "      <File Id=""${componentId}_File"" Source=""$source"" KeyPath=""yes"" />"
+        $lines += "    </Component>"
+    }
+
+    $pyIdx = 0
+    foreach ($file in $pythonFiles) {
+        $pyIdx++
+        $componentId = "Revit${version}_Py_${pyIdx}"
+        $relDir = [System.IO.Path]::GetDirectoryName($file.FullName.Substring($PythonRoot.Length).TrimStart('\', '/'))
+        $subDir = if ([string]::IsNullOrEmpty($relDir)) { "python" } else { "python\$relDir" }
+        $source = $file.FullName
+
+        $lines += "    <Component Id=""$componentId"" Directory=""Revit${version}PluginFolder"" Subdirectory=""$subDir"" Guid=""*"" Condition=""REVIT${version}INSTALLED"">"
+        $lines += "      <File Id=""${componentId}_File"" Source=""$source"" KeyPath=""yes"" />"
         $lines += "    </Component>"
     }
 

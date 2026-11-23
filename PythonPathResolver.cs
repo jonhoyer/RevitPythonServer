@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -22,40 +21,27 @@ public sealed class PythonEnvironment
 public static class PythonPathResolver
 {
     private static readonly Regex PythonDllPattern = new(
-        @"^python\d{2,3}\.dll$",
+        @"^python3\d{1,2}\.dll$",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     public static PythonEnvironment Resolve()
     {
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = "python",
-            Arguments = "-c \"import sys; print(sys.base_prefix)\"",
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            CreateNoWindow = true,
-        };
+        var assemblyFolder = Path.GetDirectoryName(typeof(PythonPathResolver).Assembly.Location)
+            ?? AppDomain.CurrentDomain.BaseDirectory;
 
-        using var process = Process.Start(startInfo)
-            ?? throw new InvalidOperationException("Failed to start 'python' process.");
-
-        var output = process.StandardOutput.ReadToEnd().Trim();
-        var error = process.StandardError.ReadToEnd().Trim();
-        process.WaitForExit();
-
-        if (process.ExitCode != 0 || string.IsNullOrWhiteSpace(output) || !Directory.Exists(output))
+        var pythonHome = Path.Combine(assemblyFolder, "python");
+        if (!Directory.Exists(pythonHome))
         {
             throw new InvalidOperationException(
-                $"Failed to resolve Python installation via 'python' (exit {process.ExitCode}): {error}");
+                $"Bundled Python directory was not found at '{pythonHome}'.");
         }
 
         var pythonDll = Directory
-            .EnumerateFiles(output)
+            .EnumerateFiles(pythonHome)
             .FirstOrDefault(file => PythonDllPattern.IsMatch(Path.GetFileName(file)))
             ?? throw new InvalidOperationException(
-                $"No pythonNN.dll or pythonNNN.dll found in '{output}'.");
+                $"No python3XX.dll found in bundled Python directory '{pythonHome}'.");
 
-        return new PythonEnvironment(pythonDll, output);
+        return new PythonEnvironment(pythonDll, pythonHome);
     }
 }

@@ -10,6 +10,7 @@ namespace RevitPythonServer;
 public static class Python
 {
     private static IntPtr _threadPointer;
+    private static bool _isInitialized;
 
     public static void Setup(PythonEnvironment environment)
     {
@@ -20,6 +21,7 @@ public static class Python
 
         PythonEngine.Initialize();
         _threadPointer = PythonEngine.BeginAllowThreads();
+        _isInitialized = true;
 
         using (Py.GIL())
         {
@@ -31,6 +33,9 @@ public static class Python
 
     public static void Dispose()
     {
+        if (!_isInitialized)
+            return;
+
         try
         {
             PythonEngine.EndAllowThreads(_threadPointer);
@@ -39,6 +44,11 @@ public static class Python
         catch (Exception ex)
         {
             Logger.Error("Error disposing Python engine.", ex);
+        }
+        finally
+        {
+            _threadPointer = IntPtr.Zero;
+            _isInitialized = false;
         }
     }
 }
