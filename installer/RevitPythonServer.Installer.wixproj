@@ -11,7 +11,7 @@
 
   <PropertyGroup>
     <DefineConstants>
-      InstallerVersion=1.0.0.1;
+      InstallerVersion=1.0.0;
       UpgradeCode=7C4E9A21-5B3F-4D18-9E02-0000AB010099;
       RepoRoot=$(RepoRoot);
       Bin2022=$(RepoRoot)bin\2022\;

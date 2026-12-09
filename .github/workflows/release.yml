@@ -1,0 +1,154 @@
+name: Build & Publish MSI Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      revit_rpc_version:
+        description: "revit-rpc version on PyPI to bundle (defaults to csproj Version)"
+        required: false
+        default: ""
+
+jobs:
+  build-msi:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Validate release version and build RevitPythonServer.msi
+        shell: pwsh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_REVIT_RPC_VERSION: ${{ inputs.revit_rpc_version }}
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = "Stop"
+
+          [xml]$csproj = Get-Content -LiteralPath "RevitPythonServer.csproj" -Raw
+          $versionNode = $csproj.SelectSingleNode("/Project/PropertyGroup/Version")
+          if ($null -eq $versionNode -or [string]::IsNullOrWhiteSpace($versionNode.InnerText)) {
+              throw "Could not read <Version> from RevitPythonServer.csproj."
+          }
+          $csprojVersion = $versionNode.InnerText.Trim()
+
+          $wixprojRaw = Get-Content -LiteralPath "installer/RevitPythonServer.Installer.wixproj" -Raw
+          if ($wixprojRaw -notmatch 'InstallerVersion=([0-9]+\.[0-9]+\.[0-9]+(?:\.[0-9]+)?)\s*;') {
+              throw "Could not parse InstallerVersion from installer/RevitPythonServer.Installer.wixproj."
+          }
+          $wixVersion = $Matches[1].Trim()
+
+          if ($csprojVersion -ne $wixVersion) {
+              throw "Version mismatch: RevitPythonServer.csproj ($csprojVersion) != InstallerVersion ($wixVersion)."
+          }
+
+          if ($env:EVENT_NAME -eq "release") {
+              $tagVersion = $env:RELEASE_TAG.Trim().TrimStart('v')
+              if ($tagVersion -ne $csprojVersion) {
+                  throw "Release tag '$($env:RELEASE_TAG)' ($tagVersion) does not match RevitPythonServer.csproj <Version> ($csprojVersion)."
+              }
+              if ($tagVersion -ne $wixVersion) {
+                  throw "Release tag '$($env:RELEASE_TAG)' ($tagVersion) does not match InstallerVersion ($wixVersion)."
+              }
+              $ver = $tagVersion
+          }
+          elseif (-not [string]::IsNullOrWhiteSpace($env:INPUT_REVIT_RPC_VERSION)) {
+              $ver = $env:INPUT_REVIT_RPC_VERSION.Trim()
+          }
+          else {
+              $ver = $csprojVersion
+          }
+
+          Write-Host "Building RevitPythonServer.msi ($csprojVersion) bundling revit-rpc==$ver..." -ForegroundColor Cyan
+          & ./installer/build-msi.ps1 -RevitRpcVersion $ver
+
+      - name: Verify MSI payload, notices, stripped PDBs, and generate SHA-256
+        shell: pwsh
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = "Stop"
+
+          $msiPath = "installer/dist/RevitPythonServer.msi"
+          if (-not (Test-Path -LiteralPath $msiPath -PathType Leaf)) {
+              throw "Expected MSI was not produced at '$msiPath'."
+          }
+
+          $msiItem = Get-Item -LiteralPath $msiPath
+          $minBytes = 10 * 1024 * 1024
+          if ($msiItem.Length -le $minBytes) {
+              throw "RevitPythonServer.msi is unexpectedly small ($($msiItem.Length) bytes; expected > $minBytes bytes with bundled CPython)."
+          }
+
+          foreach ($expectedPath in @(
+              "LICENSE",
+              "THIRD_PARTY_NOTICES.md",
+              "python/LICENSE.txt",
+              "python/Lib/site-packages/revit_rpc",
+              "python/Lib/site-packages/revit_wire"
+          )) {
+              if (-not (Test-Path -LiteralPath $expectedPath)) {
+                  throw "Missing expected staged component: $expectedPath"
+              }
+          }
+
+          foreach ($ver in @("2022", "2023", "2024", "2025", "2026")) {
+              $pdbs = @(Get-ChildItem -Path "bin/$ver" -Filter "*.pdb" -Recurse)
+              if ($pdbs.Count -gt 0) {
+                  throw "Unexpected .pdb files staged in bin/${ver}: $($pdbs.FullName -join ', ')"
+              }
+          }
+
+          $generatedWxi = Get-Content -LiteralPath "installer/GeneratedBinaries.wxi" -Raw
+          if ($generatedWxi -match '\.pdb"') {
+              throw "GeneratedBinaries.wxi unexpectedly references .pdb files."
+          }
+          if ($generatedWxi -notmatch 'THIRD_PARTY_NOTICES\.md"') {
+              throw "GeneratedBinaries.wxi does not include THIRD_PARTY_NOTICES.md."
+          }
+          if ($generatedWxi -notmatch '\\LICENSE"') {
+              throw "GeneratedBinaries.wxi does not include root LICENSE."
+          }
+
+          $sha256 = (Get-FileHash -LiteralPath $msiPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          $shaFile = "installer/dist/RevitPythonServer.msi.sha256"
+          Set-Content -LiteralPath $shaFile -Value "$sha256  RevitPythonServer.msi" -Encoding ASCII
+          Write-Host "MSI Size: $([Math]::Round($msiItem.Length / 1MB, 2)) MB"
+          Write-Host "SHA-256 : $sha256"
+
+      - name: Upload MSI and SHA-256 workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: RevitPythonServer-msi
+          path: |
+            installer/dist/RevitPythonServer.msi
+            installer/dist/RevitPythonServer.msi.sha256
+          if-no-files-found: error
+
+  upload-release-assets:
+    if: github.event_name == 'release'
+    needs: build-msi
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download MSI artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: RevitPythonServer-msi
+          path: release-assets/
+
+      - name: Attach MSI and SHA-256 checksum to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.release.tag_name }}
+          files: |
+            release-assets/RevitPythonServer.msi
+            release-assets/RevitPythonServer.msi.sha256

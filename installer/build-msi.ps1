@@ -1,17 +1,25 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
     Builds the Revit Python Server MSI installer.
 
 .DESCRIPTION
-    Builds the add-in for each supported Revit version using NuGet Revit API
-    packages (no local Revit installation required), then packages the MSI.
+    Provisions the bundled CPython runtime + revit-rpc, cleans and compiles the add-in
+    in Release mode for all supported Revit versions (2022–2026) using NuGet Revit API
+    packages (no local Revit installation required), and packages RevitPythonServer.msi.
 
 .EXAMPLE
     .\build-msi.ps1
+
+.EXAMPLE
+    .\build-msi.ps1 -WheelSourceDir ..\revire\dist -RevitRpcVersion 1.0.0
 #>
 [CmdletBinding()]
-param()
+param(
+    [string] $WheelSourceDir = "",
+    [string] $RevitRpcVersion = "1.0.0",
+    [string] $PythonVersion = "3.13.2"
+)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
@@ -30,26 +38,44 @@ function Test-AddInBuildOutput([string] $Version) {
 }
 
 function Build-AddIn([string] $Version) {
+    $binDir = Join-Path $RepoRoot "bin\$Version"
+    if (Test-Path -LiteralPath $binDir) {
+        Remove-Item -LiteralPath $binDir -Recurse -Force
+    }
+
     Write-Step "Building add-in for Revit $Version..."
-    & dotnet build (Join-Path $RepoRoot "RevitPythonServer.csproj") -c $Version -p:SkipRevitAddinsCopy=true --nologo
+    & dotnet build (Join-Path $RepoRoot "RevitPythonServer.csproj") `
+        -c $Version `
+        -p:SkipRevitAddinsCopy=true `
+        -p:SkipPreparePython=true `
+        --nologo
     if ($LASTEXITCODE -ne 0) {
         throw "Add-in build failed for Revit $Version."
     }
 }
 
 if (Get-Process -Name "Revit" -ErrorAction SilentlyContinue) {
-    Write-Warning "Revit is running. Close it before building if the post-build copy step fails."
+    Write-Warning "Revit is running. Close it before installing or uninstalling the MSI."
 }
 
 New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null
 
-Write-Step "Preparing bundled Python environment..."
-& (Join-Path $InstallerDir "prepare-python.ps1")
+Write-Step "Preparing bundled Python environment (Python $PythonVersion, revit-rpc==$RevitRpcVersion)..."
+$prepareArgs = @{
+    PythonVersion   = $PythonVersion
+    RevitRpcVersion = $RevitRpcVersion
+    Force           = $true
+}
+if (-not [string]::IsNullOrWhiteSpace($WheelSourceDir)) {
+    $prepareArgs["WheelSourceDir"] = $WheelSourceDir
+}
+& (Join-Path $InstallerDir "prepare-python.ps1") @prepareArgs
+if ($LASTEXITCODE -ne 0) {
+    throw "Bundled Python preparation failed."
+}
 
 foreach ($version in $SupportedVersions) {
-    if (-not (Test-AddInBuildOutput $version)) {
-        Build-AddIn $version
-    }
+    Build-AddIn $version
 }
 
 $missing = @($SupportedVersions | Where-Object { -not (Test-AddInBuildOutput $_) })
@@ -58,6 +84,11 @@ if ($missing) {
 }
 
 Write-Step "Building MSI..."
+$installerBinDir = Join-Path $InstallerDir "bin"
+if (Test-Path -LiteralPath $installerBinDir) {
+    Remove-Item -LiteralPath $installerBinDir -Recurse -Force
+}
+
 & dotnet build (Join-Path $InstallerDir "RevitPythonServer.Installer.wixproj") -c Release --nologo
 if ($LASTEXITCODE -ne 0) {
     throw "MSI build failed."

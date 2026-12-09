@@ -1,9 +1,7 @@
 {
-  "omnisharp.defaultLaunchSolution": "PyCharmConnector.sln",
   "omnisharp.msbuildProperties": {
     "Configuration": "2026"
   },
-  "dotnet.defaultSolution": "PyCharmConnector.sln",
   "dotnet.msbuildProperties": {
     "Configuration": "2026"
   }

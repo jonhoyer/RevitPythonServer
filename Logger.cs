@@ -11,10 +11,25 @@ public static class Logger
 
     static Logger()
     {
-        var folder = Path.GetDirectoryName(typeof(Logger).Assembly.Location)
-                     ?? AppDomain.CurrentDomain.BaseDirectory;
-        LogPath = Path.Combine(folder, "PyCharmConnector.log");
+        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (string.IsNullOrWhiteSpace(localAppData))
+        {
+            localAppData = Path.GetTempPath();
+        }
+
+        var folder = Path.Combine(localAppData, "RevitPythonServer");
+        try
+        {
+            Directory.CreateDirectory(folder);
+        }
+        catch
+        {
+        }
+
+        LogPath = Path.Combine(folder, "RevitPythonServer.log");
     }
+
+    public static string LogFilePath => LogPath;
 
     public static void Info(string message) => Write("INFO", message, null);
 
@@ -32,6 +47,12 @@ public static class Logger
         {
             try
             {
+                var dir = Path.GetDirectoryName(LogPath);
+                if (!string.IsNullOrEmpty(dir))
+                {
+                    Directory.CreateDirectory(dir);
+                }
+
                 File.AppendAllText(LogPath, line + Environment.NewLine);
             }
             catch

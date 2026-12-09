@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: ["master", "main"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Verify version metadata and legal notices
+        shell: pwsh
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = "Stop"
+
+          foreach ($requiredFile in @("LICENSE", "THIRD_PARTY_NOTICES.md")) {
+              if (-not (Test-Path -LiteralPath $requiredFile -PathType Leaf)) {
+                  throw "Missing required repository file: $requiredFile"
+              }
+          }
+
+          [xml]$csproj = Get-Content -LiteralPath "RevitPythonServer.csproj" -Raw
+          $versionNode = $csproj.SelectSingleNode("/Project/PropertyGroup/Version")
+          if ($null -eq $versionNode -or [string]::IsNullOrWhiteSpace($versionNode.InnerText)) {
+              throw "Could not read <Version> from RevitPythonServer.csproj."
+          }
+          $csprojVersion = $versionNode.InnerText.Trim()
+
+          $wixprojRaw = Get-Content -LiteralPath "installer/RevitPythonServer.Installer.wixproj" -Raw
+          if ($wixprojRaw -notmatch 'InstallerVersion=([0-9]+\.[0-9]+\.[0-9]+(?:\.[0-9]+)?)\s*;') {
+              throw "Could not parse InstallerVersion from installer/RevitPythonServer.Installer.wixproj."
+          }
+          $wixVersion = $Matches[1].Trim()
+
+          if ($csprojVersion -ne $wixVersion) {
+              throw "Version mismatch: RevitPythonServer.csproj ($csprojVersion) != InstallerVersion ($wixVersion)."
+          }
+          Write-Host "Verified consistent project and installer version: $csprojVersion"
+
+      - name: Build all Revit configurations (2022–2026)
+        shell: pwsh
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = "Stop"
+
+          $versions = @("2022", "2023", "2024", "2025", "2026")
+          foreach ($ver in $versions) {
+              Write-Host "=== Building Revit $ver ===" -ForegroundColor Cyan
+              & dotnet build RevitPythonServer.csproj `
+                  -c $ver `
+                  -p:SkipRevitAddinsCopy=true `
+                  -p:SkipPreparePython=true `
+                  -warnaserror `
+                  --nologo
+              if ($LASTEXITCODE -ne 0) {
+                  throw "Build failed for Revit $ver."
+              }
+
+              $dllPath = "bin/$ver/RevitPythonServer.dll"
+              if (-not (Test-Path -LiteralPath $dllPath -PathType Leaf)) {
+                  throw "Missing expected output binary: $dllPath"
+              }
+
+              $pdbs = @(Get-ChildItem -Path "bin/$ver" -Filter "*.pdb" -Recurse)
+              if ($pdbs.Count -gt 0) {
+                  throw "Unexpected .pdb debug symbol files found in bin/${ver}: $($pdbs.FullName -join ', ')"
+              }
+
+              if (Test-Path -LiteralPath "bin/$ver/Newtonsoft.Json.dll") {
+                  throw "Unexpected Newtonsoft.Json.dll found in bin/$ver."
+              }
+          }
