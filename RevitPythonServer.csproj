@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <!-- Add Debug/Release to Configurations for VS Code / IDE design-time build compatibility -->
-    <Configurations>Debug;Release;2022;2023;2024;2025;2026;</Configurations>
+    <Configurations>Debug;Release;2022;2023;2024;2025;2026;2027;</Configurations>
     <!-- Fallbacks in case IDE evaluates without a specific configuration -->
     <TargetFramework Condition="'$(TargetFramework)' == ''">net8.0-windows</TargetFramework>
     <RevitVersion Condition="'$(RevitVersion)' == ''">2026</RevitVersion>
@@ -47,10 +47,17 @@
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 
+  <PropertyGroup Condition="$(Configuration.Contains('2027'))">
+    <RevitVersion>2027</RevitVersion>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <DefineConstants>$(DefineConstants);REVIT2027</DefineConstants>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
   <PropertyGroup>
     <LangVersion>10</LangVersion>
     <Nullable>enable</Nullable>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <OutputPath>bin\$(Configuration)\</OutputPath>
     <ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>None</ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>
@@ -87,7 +94,7 @@
 
   <ItemGroup>
     <PackageReference Include="pythonnet" Version="3.1.0" />
-    <PackageReference Include="System.Reflection.Metadata" Version="10.0.2" />
+    <PackageReference Include="System.Reflection.Metadata" Version="10.0.2" Condition="'$(TargetFramework)' != 'net10.0-windows'" />
   </ItemGroup>
 
   <ItemGroup>

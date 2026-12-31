@@ -1,25 +1,25 @@
 # Revit Python Server
 
-**Revit Python Server** is a zero-config native Autodesk Revit (`2022`–`2026`) add-in that hosts [`revit-rpc`](https://pypi.org/project/revit-rpc/) (part of [`revire`](https://github.com/fireschnupfen/revire)) inside Revit using an isolated embedded **CPython 3.13** runtime and an interactive **Safeguard** ribbon control.
+**Revit Python Server** is a zero-config native Autodesk Revit (`2022`–`2027`) add-in that hosts [`revit-rpc`](https://pypi.org/project/revit-rpc/) (part of [`revire`](https://github.com/jonhoyer/revire)) inside Revit using an isolated embedded **CPython 3.13** runtime, an interactive **Safeguard** ribbon control, and an optional outbound **WebSocket Hub** client for multi-user office & AI platform deployments.
 
-It turns any open Revit session into a live Python RPC endpoint—allowing terminals, IDEs (VS Code, Cursor, PyCharm), automated `pytest` suites, and AI coding agents to run plain Python scripts (`.py`), multi-file packages (`__main__.py`), and GitHub repositories directly on Revit's main UI thread. Scripts follow the shared [`revire` Runtime Contract (`SPEC.md`)](https://github.com/fireschnupfen/revire/blob/master/SPEC.md), meaning the exact same Python code runs live on desktop Revit (`revit-rpc`) and headless in the cloud on APS Design Automation (`revit-da-runner`).
+It turns any open Revit session into a live Python RPC endpoint—allowing terminals, IDEs (VS Code, Cursor, PyCharm), automated `pytest` suites, central `RevitHub` orchestrators, and AI coding agents to run plain Python scripts (`.py`), multi-file packages (`__main__.py`), and GitHub / Forgejo repositories directly on Revit's main UI thread. Scripts follow the shared [`revire` Runtime Contract (`SPEC.md`)](https://github.com/jonhoyer/revire/blob/master/SPEC.md), meaning the exact same Python code runs live on desktop Revit (`revit-rpc`) and headless in the cloud on APS Design Automation (`revit-da-runner`).
 
 ---
 
 ## Installation
 
-1. Download **`RevitPythonServer.msi`** from **[GitHub Releases](https://github.com/fireschnupfen/RevitPythonServer/releases/latest)**.
+1. Download **`RevitPythonServer.msi`** from **[GitHub Releases](https://github.com/jonhoyer/RevitPythonServer/releases/latest)**.
 2. **Close Autodesk Revit** if it is currently running.
 3. Run `RevitPythonServer.msi` and complete the installer wizard.
 4. Reopen Revit.
 
 ### What the Installer Does
-* **Per-user, no admin rights required:** Detects which supported Revit versions (`2022`, `2023`, `2024`, `2025`, and `2026`) are installed on your machine and deploys the add-in only for those versions under:
+* **Per-user, no admin rights required:** Detects which supported Revit versions (`2022`, `2023`, `2024`, `2025`, `2026`, and `2027`) are installed on your machine and deploys the add-in only for those versions under:
   ```text
   %APPDATA%\Autodesk\Revit\Addins\{version}\RevitPythonServer.addin
   %APPDATA%\Autodesk\Revit\Addins\{version}\RevitPythonServer\
   ```
-* **Self-contained Python runtime:** Bundles an isolated Windows x64 embeddable CPython `3.13.2` runtime with `revit-rpc` pre-installed. **No host Python installation, `PATH` edits, or JSON configuration file are required.**
+* **Self-contained, isolated Python runtime:** Bundles an isolated Windows x64 embeddable CPython `3.13.2` runtime with `revit-rpc` pre-installed (and loads `Python.Runtime.dll` inside an isolated `.NET 8` `AssemblyLoadContext` on Revit `2025`–`2027` so it coexists cleanly alongside Dynamo and pyRevit). **No host Python installation, `PATH` edits, or JSON configuration file are required.**
 
 ### Uninstall
 
@@ -164,6 +164,30 @@ revit-rpc --target 2026 -c "doc.Title"
 | `host` | Client | `127.0.0.1` | Target hostname or IP address for `revit-rpc` client commands. |
 | `token` | Server & Client | *(unset)* | Shared Bearer token for HTTP authentication (mandatory for non-loopback `bind_host`). |
 
+### Enterprise Policy & Outbound Hub Mode (`policy.json`)
+
+For multi-user office or AI platform deployments with zero inbound firewall ports on workstations, administrators can deploy `%ProgramData%\revit-rpc\policy.json` (which overrides user `config.json` settings):
+
+```json
+{
+  "server": { "enabled": false },
+  "hub": {
+    "enabled": true,
+    "url": "wss://revit-hub.office.internal/ws",
+    "token": "<256-bit-shared-secret>"
+  },
+  "security": {
+    "allow_adhoc_exec": false,
+    "write_policy": "allow",
+    "package_policy": "signed_only",
+    "default_safeguard": false,
+    "trusted_public_keys": ["<base64url_es256_p256_public_key>"]
+  }
+}
+```
+
+When `hub.url` is configured, `RevitPythonServer` initiates a persistent outbound `wss://` connection on Revit startup, authenticates with `Authorization: Bearer <token>` (or dynamic `hub.token_command` stdout), and pushes live `session_state` frames containing the signed-in user's Active Directory / Entra ID email (`UPN`) and `MachineGuid`.
+
 ### Startup & Runtime Logs
 
 Add-in startup and Python engine diagnostics are written to:
@@ -176,22 +200,22 @@ Add-in startup and Python engine diagnostics are written to:
 
 ## Building from Source
 
-Building requires the **.NET 8 SDK** on Windows (Revit API references for `2022`–`2026` and the WiX v5 SDK are restored automatically from NuGet; no local Revit installation is required to compile):
+Building requires the **.NET 10 SDK** on Windows (which compiles `.NET Framework 4.8` for `2022`–`2024`, `.NET 8` for `2025`–`2026`, and `.NET 10` for `2027`; Revit API references and the WiX v5 SDK are restored automatically from NuGet with no local Revit installation required):
 
 ```powershell
-# Build all 5 Revit configurations (2022–2026), bundle CPython 3.13.2 + revit-rpc, and produce installer\dist\RevitPythonServer.msi
+# Build all 6 Revit configurations (2022–2027), bundle CPython 3.13.2 + revit-rpc, and produce installer\dist\RevitPythonServer.msi
 .\installer\build-msi.ps1
 
 # Optional: build against locally built revire wheels before publishing to PyPI
-.\installer\build-msi.ps1 -WheelSourceDir ..\revire\dist -RevitRpcVersion 1.0.0
+.\installer\build-msi.ps1 -WheelSourceDir ..\revire\dist -RevitRpcVersion 1.1.0
 ```
 
 ---
 
 ## Related Projects & Documentation
 
-* **[`fireschnupfen/revire`](https://github.com/fireschnupfen/revire):** Monorepo for [`revit-rpc`](https://pypi.org/project/revit-rpc/), [`revit-da-runner`](https://pypi.org/project/revit-da-runner/), [`revit-wire`](https://pypi.org/project/revit-wire/), and AI coding agent skills (`skills/`).
-* **[`SPEC.md`](https://github.com/fireschnupfen/revire/blob/master/SPEC.md):** Canonical Revit Script Runtime Contract shared between live desktop Revit and cloud Design Automation.
+* **[`jonhoyer/revire`](https://github.com/jonhoyer/revire):** Monorepo for [`revit-rpc`](https://pypi.org/project/revit-rpc/), [`revit-da-runner`](https://pypi.org/project/revit-da-runner/), [`revit-wire`](https://pypi.org/project/revit-wire/), and [`aps-wire`](https://pypi.org/project/aps-wire/).
+* **[`SPEC.md`](https://github.com/jonhoyer/revire/blob/master/SPEC.md):** Canonical Revit Script Runtime Contract shared between live desktop Revit and cloud Design Automation.
 
 ---
 

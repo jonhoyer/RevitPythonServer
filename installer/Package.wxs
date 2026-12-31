@@ -17,8 +17,8 @@
     <MediaTemplate EmbedCab="yes" />
 
     <Launch
-      Condition="REVIT2022INSTALLED OR REVIT2023INSTALLED OR REVIT2024INSTALLED OR REVIT2025INSTALLED OR REVIT2026INSTALLED"
-      Message="No supported Revit installation (2022, 2023, 2024, 2025, or 2026) was found on this computer." />
+      Condition="REVIT2022INSTALLED OR REVIT2023INSTALLED OR REVIT2024INSTALLED OR REVIT2025INSTALLED OR REVIT2026INSTALLED OR REVIT2027INSTALLED"
+      Message="No supported Revit installation (2022, 2023, 2024, 2025, 2026, or 2027) was found on this computer." />
 
     <?include RevitVersionFragment.wxi ?>
 

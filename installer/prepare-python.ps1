@@ -9,7 +9,7 @@
 param(
     [string] $PythonVersion = "3.13.2",
     [string] $PythonEmbedSha256 = "",
-    [string] $RevitRpcVersion = "1.0.0",
+    [string] $RevitRpcVersion = "1.1.0",
     [string] $WheelSourceDir = "",
     [string] $TargetDir = "",
     [switch] $Force
