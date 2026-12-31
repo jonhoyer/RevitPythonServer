@@ -1,4 +1,4 @@
-﻿#Requires -Version 5.1
+#Requires -Version 5.1
 <#
 .SYNOPSIS
     Builds the Revit Python Server MSI installer.
@@ -12,19 +12,19 @@
     .\build-msi.ps1
 
 .EXAMPLE
-    .\build-msi.ps1 -WheelSourceDir ..\revire\dist -RevitRpcVersion 1.0.0
+    .\build-msi.ps1 -WheelSourceDir ..\revire\dist -RevitRpcVersion 1.1.0
 #>
 [CmdletBinding()]
 param(
     [string] $WheelSourceDir = "",
-    [string] $RevitRpcVersion = "1.0.0",
+    [string] $RevitRpcVersion = "1.1.0",
     [string] $PythonVersion = "3.13.2"
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-$SupportedVersions = @("2022", "2023", "2024", "2025", "2026")
+$SupportedVersions = @("2022", "2023", "2024", "2025", "2026", "2027")
 $InstallerDir = $PSScriptRoot
 $RepoRoot = Split-Path -Parent $InstallerDir
 $OutputDir = Join-Path $InstallerDir "dist"

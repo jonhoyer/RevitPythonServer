@@ -2,6 +2,21 @@
 
 All notable changes to **Revit Python Server** (`RevitPythonServer.msi`) are documented in this file.
 
+## [1.1.0] - 2026-12-31
+
+Adds **Autodesk Revit 2027** support, `.NET 8` `AssemblyLoadContext` isolation for `pythonnet`, outbound **`RevitHub` WebSocket client** mode for zero-inbound-port multi-user office deployments, C#-enforced per-call execution modes (`read` / `write` / `dry_run`) with non-blocking Revit warning capture, and admin-locked `%ProgramData%\revit-rpc\policy.json` + NIST P-256 (`ES256`) cryptographic bundle verification (paired with `revit-rpc==1.1.0` and `revit-wire==1.1.0`).
+
+### Added
+* **Autodesk Revit `2027` Target (`2022`–`2027`):**
+  * Added `2027` (`.NET 10` / `net10.0-windows`) build configuration, CI verification, and WiX v5 MSI feature detection alongside `net48` (`2022`–`2024`) and `net8.0-windows` (`2025`–`2026`).
+* **`.NET 8` / `.NET 10` `AssemblyLoadContext` Isolation (`PluginLoadContext`):**
+  * Isolates `Python.Runtime.dll` (`pythonnet 3.1.0`) and `RuntimeHost` inside a dedicated `AssemblyLoadContext` on Revit `2025`–`2027` (and plugin-scoped `AssemblyResolve` on Revit `2022`–`2024`) to prevent assembly version conflicts with Dynamo or pyRevit.
+* **Outbound WebSocket Hub Relay (`HubWebSocketClient` & `UserIdentityResolver`):**
+  * Connects outbound (`wss://`) to a central `revit_rpc.hub.RevitHub` server with `Authorization: Bearer <token>` (or dynamic `hub.token_command` JWT helper), automatic `256 KiB` frame chunking, jittered exponential backoff reconnects, and zero-touch OS identity discovery (Active Directory / Entra ID UPN via `GetUserNameExW` + Windows 10/11 `CloudDomainJoin` registry fallback + `MachineGuid`).
+* **C#-Enforced Transaction Modes & Enterprise Policy (`TransactionGuard`, `PolicyConfig`, `BundleSignatureVerifier`):**
+  * Enforces per-call `read` / `write` / `dry_run` rollback guarantees, tracks net element additions/modifications/deletions (`DocumentChanged`), captures Revit warning descriptions + `ElementId`s without modal dialog deadlocks (`FailuresProcessing`), and supports optional `write_policy: "confirm"` user prompts.
+  * Supports immutable `%ProgramData%\revit-rpc\policy.json` overlays (`server.enabled`, `security.allow_adhoc_exec`, `security.write_policy`, `security.package_policy`, `security.default_safeguard`) and zero-dependency `ECDsa` NIST P-256 (`ES256`) bundle signature verification.
+
 ## [1.0.0] - 2026-12-14
 
 Initial stable `1.0.0` public release of **Revit Python Server**, the native desktop Revit add-in paired with **[`revire`](https://github.com/jonhoyer/revire)** (`revit-rpc==1.0.0` and `revit-wire==1.0.0`).

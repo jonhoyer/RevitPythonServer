@@ -33,7 +33,7 @@ if (Test-Path $IconsRoot) {
     $iconFiles = @(Get-ChildItem -Path $IconsRoot -File -Recurse | Sort-Object FullName)
 }
 
-$versions = @("2022", "2023", "2024", "2025", "2026")
+$versions = @("2022", "2023", "2024", "2025", "2026", "2027")
 $lines = New-Object System.Collections.Generic.List[string]
 $lines.Add('<?xml version="1.0" encoding="UTF-8"?>')
 $lines.Add('<Include xmlns="http://wixtoolset.org/schemas/v4/wxs">')

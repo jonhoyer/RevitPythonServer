@@ -17,6 +17,9 @@
   <Property Id="REVIT2026INSTALLED">
     <DirectorySearch Id="SearchRevit2026" Path="[ProgramFiles64Folder]Autodesk\Revit 2026\" Depth="0" />
   </Property>
+  <Property Id="REVIT2027INSTALLED">
+    <DirectorySearch Id="SearchRevit2027" Path="[ProgramFiles64Folder]Autodesk\Revit 2027\" Depth="0" />
+  </Property>
 
   <StandardDirectory Id="AppDataFolder">
     <Directory Id="AutodeskDir" Name="Autodesk">
@@ -41,6 +44,10 @@
 
           <Directory Id="Revit2026VersionDir" Name="2026">
             <Directory Id="Revit2026PluginFolder" Name="RevitPythonServer" />
+          </Directory>
+
+          <Directory Id="Revit2027VersionDir" Name="2027">
+            <Directory Id="Revit2027PluginFolder" Name="RevitPythonServer" />
           </Directory>
 
         </Directory>
@@ -103,6 +110,17 @@
   <Feature Id="Revit2026Feature" Title="Revit 2026" Level="1" Description="Install add-in for Revit 2026.">
     <ComponentRef Id="Revit2026AddinManifest" />
     <ComponentGroupRef Id="Revit2026Binaries" />
+  </Feature>
+
+  <!-- Revit 2027 -->
+  <DirectoryRef Id="Revit2027VersionDir">
+    <Component Id="Revit2027AddinManifest" Guid="*" Condition="REVIT2027INSTALLED">
+      <File Source="$(var.RepoRoot)RevitPythonServer.addin" Name="RevitPythonServer.addin" KeyPath="yes" />
+    </Component>
+  </DirectoryRef>
+  <Feature Id="Revit2027Feature" Title="Revit 2027" Level="1" Description="Install add-in for Revit 2027.">
+    <ComponentRef Id="Revit2027AddinManifest" />
+    <ComponentGroupRef Id="Revit2027Binaries" />
   </Feature>
 
 </Include>
